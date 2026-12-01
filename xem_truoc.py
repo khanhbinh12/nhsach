@@ -35,8 +35,7 @@ DUONG_DAN_DU_LIEU = [
 
 
 class TrangThaiDon(Enum):
-    CHO_XAC_NHAN = "cho_xac_nhan"
-    DANG_CHUAN_BI = "dang_chuan_bi"
+    CHO_THANH_TOAN = "cho_thanh_toan"
     DANG_GIAO = "dang_giao"
     HOAN_THANH = "hoan_thanh"
     DA_HUY = "da_huy"
@@ -44,9 +43,8 @@ class TrangThaiDon(Enum):
     @property
     def nhan(self) -> str:
         return {
-            "cho_xac_nhan": "Chờ xác nhận",
-            "dang_chuan_bi": "Đang chuẩn bị",
-            "dang_giao": "Đang giao hàng",
+            "cho_thanh_toan": "Chờ thanh toán",
+            "dang_giao": "Đang giao",
             "hoan_thanh": "Hoàn thành",
             "da_huy": "Đã hủy",
         }[self.value]
@@ -390,20 +388,29 @@ def tao_du_lieu_gia() -> dict:
     return du_lieu_trang_chu(kho)
 
 
+_CHUA_DAT = object()
+
+
 def bien_chung(
     kho: dict,
     *,
     khach: KhachHang | None = None,
     la_quan_ly: bool = False,
     so_trong_gio: int = 2,
+    so_don_dang_xu_ly: int | None | object = _CHUA_DAT,
     path: str = "/",
     args: dict | None = None,
 ) -> dict:
+    if so_don_dang_xu_ly is _CHUA_DAT:
+        so_don_xl = 2 if khach is not None else None
+    else:
+        so_don_xl = so_don_dang_xu_ly
     return {
         "csrf": "xem-truoc-csrf-token",
         "khach": khach,
         "la_quan_ly": la_quan_ly,
         "so_trong_gio": so_trong_gio,
+        "so_don_dang_xu_ly": so_don_xl,
         "danh_muc_menu": kho["danh_muc_ds"],
         "request": GiaRequest(path=path, args=args),
     }
@@ -610,7 +617,7 @@ def tao_cac_trang(kho: dict) -> list[tuple[str, str, dict, list[tuple[str, str]]
         ghi_chu="Giao giờ hành chính, gọi trước 15 phút.",
         phuong_thuc=PhuongThucThanhToan.CHUYEN_KHOAN,
         da_thanh_toan=False,
-        trang_thai=TrangThaiDon.CHO_XAC_NHAN,
+        trang_thai=TrangThaiDon.CHO_THANH_TOAN,
         tam_tinh=tam_tinh,
         giam_gia=giam_gia,
         phi_giao=phi_giao,
@@ -689,7 +696,54 @@ def tao_cac_trang(kho: dict) -> list[tuple[str, str, dict, list[tuple[str, str]]
         cap_nhat_luc=moc - timedelta(days=6),
         muc=[MucDon(sach_ds[2].ma, sach_ds[2].tieu_de, sach_ds[2].gia, 2)],
     )
-    don_da_tt_chuan_bi = DonHang(
+    don_ck_dang_giao = DonHang(
+        ma=100,
+        ma_tra_cuu="M6N4P2R8",
+        ma_khach=khach_mau.ma,
+        ho_ten=khach_mau.ho_ten,
+        dien_thoai=khach_mau.dien_thoai,
+        dia_chi=khach_mau.dia_chi,
+        ghi_chu="Bọc sách giúp mình nhé.",
+        phuong_thuc=PhuongThucThanhToan.CHUYEN_KHOAN,
+        da_thanh_toan=True,
+        trang_thai=TrangThaiDon.DANG_GIAO,
+        tam_tinh=sach_ds[0].gia + sach_ds[1].gia + sach_ds[2].gia + sach_ds[4].gia,
+        giam_gia=25000,
+        phi_giao=0,
+        tong=sach_ds[0].gia + sach_ds[1].gia + sach_ds[2].gia + sach_ds[4].gia - 25000,
+        ma_giam_gia="CHAOHE",
+        tao_luc=moc - timedelta(hours=6),
+        cap_nhat_luc=moc - timedelta(hours=2),
+        muc=[
+            MucDon(sach_ds[0].ma, sach_ds[0].tieu_de, sach_ds[0].gia, 1),
+            MucDon(sach_ds[1].ma, sach_ds[1].tieu_de, sach_ds[1].gia, 1),
+            MucDon(sach_ds[2].ma, sach_ds[2].tieu_de, sach_ds[2].gia, 1),
+            MucDon(sach_ds[4].ma, sach_ds[4].tieu_de, sach_ds[4].gia, 1),
+        ],
+    )
+    don_dang_giao_khach = DonHang(
+        ma=99,
+        ma_tra_cuu="G7K3L9V2",
+        ma_khach=khach_mau.ma,
+        ho_ten=khach_mau.ho_ten,
+        dien_thoai=khach_mau.dien_thoai,
+        dia_chi=khach_mau.dia_chi,
+        ghi_chu="Giao ngoài giờ hành chính.",
+        phuong_thuc=PhuongThucThanhToan.COD,
+        da_thanh_toan=False,
+        trang_thai=TrangThaiDon.DANG_GIAO,
+        tam_tinh=sach_ds[5].gia * 2,
+        giam_gia=0,
+        phi_giao=25000,
+        tong=sach_ds[5].gia * 2 + 25000,
+        ma_giam_gia=None,
+        tao_luc=moc - timedelta(seconds=15),
+        cap_nhat_luc=moc - timedelta(seconds=15),
+        muc=[
+            MucDon(sach_ds[5].ma, sach_ds[5].tieu_de, sach_ds[5].gia, 2),
+        ],
+    )
+    don_da_tt_dang_giao = DonHang(
         ma=100,
         ma_tra_cuu="B4D6F1J8",
         ma_khach=2,
@@ -700,7 +754,7 @@ def tao_cac_trang(kho: dict) -> list[tuple[str, str, dict, list[tuple[str, str]]
         phuong_thuc=PhuongThucThanhToan.CHUYEN_KHOAN,
         da_thanh_toan=True,
         da_hoan_tien=False,
-        trang_thai=TrangThaiDon.DANG_CHUAN_BI,
+        trang_thai=TrangThaiDon.DANG_GIAO,
         tam_tinh=sach_ds[4].gia + sach_ds[5].gia,
         giam_gia=20000,
         phi_giao=0,
@@ -928,13 +982,12 @@ def tao_cac_trang(kho: dict) -> list[tuple[str, str, dict, list[tuple[str, str]]
             {
                 **bien_chung(kho, khach=khach_mau, so_trong_gio=3, path="/dat-hang"),
                 "gio": gio_day,
-                "mac_dinh": {
+                "giao_toi": {
                     "ho_ten": khach_mau.ho_ten,
                     "dien_thoai": khach_mau.dien_thoai,
                     "dia_chi": khach_mau.dia_chi,
-                    "ghi_chu": "",
-                    "phuong_thuc": "chuyen_khoan",
                 },
+                "mo_form_giao": False,
                 "ma_thao_tac": "op-dat-hang-mau-01",
                 "ma_giam_gia": ma_giam_mau.ma,
                 "loi": None,
@@ -948,18 +1001,18 @@ def tao_cac_trang(kho: dict) -> list[tuple[str, str, dict, list[tuple[str, str]]
             {
                 **bien_chung(kho, khach=khach_mau, so_trong_gio=3, path="/dat-hang"),
                 "gio": gio_day,
-                "mac_dinh": {
+                "giao_toi": {
                     "ho_ten": khach_mau.ho_ten,
                     "dien_thoai": "123",
-                    "dia_chi": khach_mau.dia_chi,
-                    "ghi_chu": "Giao buổi chiều",
-                    "phuong_thuc": "cod",
+                    "dia_chi": "Q1",
                 },
+                "mo_form_giao": True,
                 "ma_thao_tac": "op-dat-hang-mau-02",
                 "ma_giam_gia": "KHONGHOP",
                 "loi": "Nhập số điện thoại Việt Nam gồm 10 chữ số.",
                 "loi_truong": {
                     "dien_thoai": "Nhập số điện thoại Việt Nam gồm 10 chữ số.",
+                    "dia_chi": "Địa chỉ giao hàng cần ít nhất 10 ký tự.",
                     "ma_giam_gia": "Mã KHONGHOP không tồn tại.",
                 },
             },
@@ -969,23 +1022,38 @@ def tao_cac_trang(kho: dict) -> list[tuple[str, str, dict, list[tuple[str, str]]
             "don_hang.html",
             "don_hang.html",
             {
-                **bien_chung(kho, khach=khach_mau, so_trong_gio=0, path=f"/don/{don_qr.ma_tra_cuu}"),
+                **bien_chung(kho, khach=khach_mau, so_trong_gio=0, so_don_dang_xu_ly=3, path=f"/don/{don_qr.ma_tra_cuu}"),
                 "don": don_qr,
                 "qr_svg": QR_SVG_MAU,
                 "ngan_hang": ngan_hang_mau,
                 "co_the_huy": True,
+                "huy_con_lai_giay": None,
             },
-            [("tot", "Đặt hàng thành công! Hãy lưu lại mã tra cứu bên dưới.")],
+            [("tot", "Đặt hàng thành công! Bạn có thể theo dõi tiến độ đơn hàng ngay tại đây.")],
+        ),
+        (
+            "don_hang.html",
+            "don_hang_cod_co_the_huy.html",
+            {
+                **bien_chung(kho, khach=khach_mau, so_trong_gio=0, so_don_dang_xu_ly=3, path=f"/don/{don_dang_giao_khach.ma_tra_cuu}"),
+                "don": don_dang_giao_khach,
+                "qr_svg": None,
+                "ngan_hang": ngan_hang_mau,
+                "co_the_huy": True,
+                "huy_con_lai_giay": 105,
+            },
+            [("tot", "Đặt hàng thành công! Đơn trả khi nhận hàng của bạn đang được giao.")],
         ),
         (
             "don_hang.html",
             "don_hang_qr_mo_phong.html",
             {
-                **bien_chung(kho, khach=khach_mau, so_trong_gio=0, path=f"/don/{don_qr.ma_tra_cuu}"),
+                **bien_chung(kho, khach=khach_mau, so_trong_gio=0, so_don_dang_xu_ly=3, path=f"/don/{don_qr.ma_tra_cuu}"),
                 "don": don_qr,
                 "qr_svg": QR_SVG_MAU,
                 "ngan_hang": ngan_hang_mo_phong,
                 "co_the_huy": True,
+                "huy_con_lai_giay": None,
             },
             [],
         ),
@@ -993,36 +1061,12 @@ def tao_cac_trang(kho: dict) -> list[tuple[str, str, dict, list[tuple[str, str]]
             "don_hang.html",
             "don_hang_da_huy_hoan_tien.html",
             {
-                **bien_chung(kho, khach=khach_mau, so_trong_gio=0, path=f"/don/{don_huy_hoan.ma_tra_cuu}"),
+                **bien_chung(kho, khach=khach_mau, so_trong_gio=0, so_don_dang_xu_ly=3, path=f"/don/{don_huy_hoan.ma_tra_cuu}"),
                 "don": don_huy_hoan,
                 "qr_svg": None,
                 "ngan_hang": ngan_hang_mau,
                 "co_the_huy": False,
-            },
-            [],
-        ),
-        (
-            "tra_cuu.html",
-            "tra_cuu.html",
-            {
-                **bien_chung(kho, path="/tra-cuu", args={"ma": "K8M2P9Q4"}),
-                "loi": None,
-                "form": {"ma": "K8M2P9Q4", "dien_thoai": ""},
-                "loi_truong": {},
-            },
-            [],
-        ),
-        (
-            "tra_cuu.html",
-            "tra_cuu_loi.html",
-            {
-                **bien_chung(kho, path="/tra-cuu"),
-                "loi": "Mã tra cứu hoặc số điện thoại không khớp.",
-                "form": {"ma": "ABC", "dien_thoai": "090912345"},
-                "loi_truong": {
-                    "ma": "Mã tra cứu gồm 8 chữ cái hoặc chữ số.",
-                    "dien_thoai": "Nhập số điện thoại Việt Nam gồm 10 chữ số.",
-                },
+                "huy_con_lai_giay": None,
             },
             [],
         ),
@@ -1030,33 +1074,98 @@ def tao_cac_trang(kho: dict) -> list[tuple[str, str, dict, list[tuple[str, str]]
             "tai_khoan/dang_ky.html",
             "tai_khoan_dang_ky.html",
             {
-                **bien_chung(kho, path="/dang-ky"),
-                "form": {"ho_ten": "Trần Gia Bảo", "email": "giabao@example.com", "dien_thoai": "0912 888 999"},
+                **bien_chung(kho, path="/dang-ky", args={"tiep": "/dat-hang"}),
+                "form": {
+                    "ho_ten": "Trần Gia Bảo",
+                    "email": "giabao@example.com",
+                    "dien_thoai": "0912 888 999",
+                    "dia_chi": "12 Trần Hưng Đạo, Hoàn Kiếm, Hà Nội",
+                    "tiep": "/dat-hang",
+                },
                 "loi_truong": {},
             },
             [],
         ),
         (
+            "tai_khoan/dang_ky.html",
+            "tai_khoan_dang_ky_loi_dia_chi.html",
+            {
+                **bien_chung(kho, path="/dang-ky", args={"tiep": "/dat-hang"}),
+                "form": {
+                    "ho_ten": "Trần Gia Bảo",
+                    "email": "giabao@example.com",
+                    "dien_thoai": "0912 888 999",
+                    "dia_chi": "Quận 1",
+                    "tiep": "/dat-hang",
+                },
+                "loi_truong": {
+                    "dia_chi": "Địa chỉ giao hàng cần ít nhất 10 ký tự.",
+                },
+            },
+            [("loi", "Địa chỉ giao hàng cần ít nhất 10 ký tự.")],
+        ),
+        (
             "tai_khoan/dang_nhap.html",
             "tai_khoan_dang_nhap.html",
             {
-                **bien_chung(kho, path="/dang-nhap"),
-                "form": {"email": "minhanh@example.com"},
+                **bien_chung(kho, path="/dang-nhap", args={"tiep": "/dat-hang"}),
+                "form": {"email": "minhanh@example.com", "tiep": "/dat-hang"},
             },
             [("loi", "Email hoặc mật khẩu chưa đúng.")],
         ),
         (
-            "tai_khoan/don_cua_toi.html",
-            "tai_khoan_don_cua_toi.html",
+            "tai_khoan/don_hang.html",
+            "tai_khoan_don_hang.html",
             {
-                **bien_chung(kho, khach=khach_mau, so_trong_gio=0, path="/tai-khoan"),
-                "don": [don_qr, don_giao, don_huy_hoan],
+                **bien_chung(kho, khach=khach_mau, so_trong_gio=0, so_don_dang_xu_ly=3, path="/tai-khoan/don-hang"),
+                "don": [don_qr, don_ck_dang_giao, don_dang_giao_khach, don_giao, don_huy_hoan],
+                "loc": "",
+                "dem": {
+                    "": 5,
+                    "cho_thanh_toan": 1,
+                    "dang_giao": 2,
+                    "hoan_thanh": 1,
+                    "da_huy": 1,
+                },
+            },
+            [],
+        ),
+        (
+            "tai_khoan/don_hang.html",
+            "tai_khoan_don_hang_da_huy_rong.html",
+            {
+                **bien_chung(
+                    kho,
+                    khach=khach_mau,
+                    so_trong_gio=0,
+                    so_don_dang_xu_ly=3,
+                    path="/tai-khoan/don-hang",
+                    args={"loc": "da_huy"},
+                ),
+                "don": [],
+                "loc": "da_huy",
+                "dem": {
+                    "": 4,
+                    "cho_thanh_toan": 1,
+                    "dang_giao": 2,
+                    "hoan_thanh": 1,
+                    "da_huy": 0,
+                },
+            },
+            [],
+        ),
+        (
+            "tai_khoan/thong_tin.html",
+            "tai_khoan_thong_tin.html",
+            {
+                **bien_chung(kho, khach=khach_mau, so_trong_gio=0, so_don_dang_xu_ly=3, path="/tai-khoan"),
                 "ho_so": {
                     "ho_ten": khach_mau.ho_ten,
                     "dien_thoai": khach_mau.dien_thoai,
                     "dia_chi": khach_mau.dia_chi,
                 },
                 "loi_truong": {},
+                "so_don": 5,
             },
             [],
         ),
@@ -1098,14 +1207,45 @@ def tao_cac_trang(kho: dict) -> list[tuple[str, str, dict, list[tuple[str, str]]
                 **bien_chung(kho, la_quan_ly=True, path="/quan-ly/"),
                 "the": {
                     "doanh_thu_thang": doanh_thu_thang[-1]["tien"],
-                    "don_cho_xac_nhan": 4,
+                    "don_cho_thanh_toan": 3,
                     "sach_sap_het": len(sap_het_ds),
                     "so_khach": 28,
                 },
+                "don_cho_thanh_toan": 3,
                 "doanh_thu_ngay": doanh_thu_ngay,
                 "doanh_thu_thang": doanh_thu_thang,
                 "ban_chay": top_ban_chay,
                 "sap_het": sap_het_ds,
+            },
+            [],
+        ),
+        (
+            "quan_ly/tu_dong.html",
+            "quan_ly_tu_dong.html",
+            {
+                **bien_chung(kho, la_quan_ly=True, path="/quan-ly/tu-dong"),
+                "cai_dat": {
+                    "bat": True,
+                    "phut_giao": 5,
+                    "phut_huy_chuyen_khoan": 30,
+                    "phut_khach_huy": 2,
+                },
+                "loi_truong": {},
+                "lan_chay_cuoi": moc - timedelta(minutes=1),
+                "ket_qua_gan_day": [
+                    {
+                        "ma_tra_cuu": don_giao.ma_tra_cuu,
+                        "tu": "dang_giao",
+                        "den": "hoan_thanh",
+                        "luc": moc - timedelta(minutes=9),
+                    },
+                    {
+                        "ma_tra_cuu": don_huy_hoan.ma_tra_cuu,
+                        "tu": "cho_thanh_toan",
+                        "den": "da_huy",
+                        "luc": moc - timedelta(minutes=34),
+                    },
+                ],
             },
             [],
         ),
@@ -1166,7 +1306,7 @@ def tao_cac_trang(kho: dict) -> list[tuple[str, str, dict, list[tuple[str, str]]
             "quan_ly_don.html",
             {
                 **bien_chung(kho, la_quan_ly=True, path="/quan-ly/don"),
-                "ket_qua": Trang(muc=[don_qr, don_da_tt_chuan_bi, don_giao, don_huy_hoan], trang=1, so_trang=1, tong=4),
+                "ket_qua": Trang(muc=[don_qr, don_da_tt_dang_giao, don_giao, don_huy_hoan], trang=1, so_trang=1, tong=4),
                 "loc": None,
                 "cac_trang_thai": list(TrangThaiDon),
                 "q": "",
@@ -1179,7 +1319,7 @@ def tao_cac_trang(kho: dict) -> list[tuple[str, str, dict, list[tuple[str, str]]
             {
                 **bien_chung(kho, la_quan_ly=True, path=f"/quan-ly/don/{don_qr.ma}"),
                 "don": don_qr,
-                "buoc_tiep": [TrangThaiDon.DANG_CHUAN_BI, TrangThaiDon.DA_HUY],
+                "buoc_tiep": [TrangThaiDon.DA_HUY],
             },
             [],
         ),
@@ -1187,9 +1327,9 @@ def tao_cac_trang(kho: dict) -> list[tuple[str, str, dict, list[tuple[str, str]]
             "quan_ly/chi_tiet_don.html",
             "quan_ly_chi_tiet_don_da_tt.html",
             {
-                **bien_chung(kho, la_quan_ly=True, path=f"/quan-ly/don/{don_da_tt_chuan_bi.ma}"),
-                "don": don_da_tt_chuan_bi,
-                "buoc_tiep": [TrangThaiDon.DANG_GIAO, TrangThaiDon.DA_HUY],
+                **bien_chung(kho, la_quan_ly=True, path=f"/quan-ly/don/{don_da_tt_dang_giao.ma}"),
+                "don": don_da_tt_dang_giao,
+                "buoc_tiep": [TrangThaiDon.HOAN_THANH, TrangThaiDon.DA_HUY],
             },
             [],
         ),
@@ -1210,7 +1350,7 @@ def tao_cac_trang(kho: dict) -> list[tuple[str, str, dict, list[tuple[str, str]]
                 **bien_chung(kho, la_quan_ly=True, path="/quan-ly/khach-hang"),
                 "khach_hang": [
                     {"khach": khach_mau, "so_don": 3, "tong_chi": don_qr.tong + don_giao.tong},
-                    {"khach": khach_2, "so_don": 1, "tong_chi": don_da_tt_chuan_bi.tong},
+                    {"khach": khach_2, "so_don": 1, "tong_chi": don_da_tt_dang_giao.tong},
                 ],
             },
             [],
@@ -1300,9 +1440,10 @@ def dung_xem_truoc() -> int:
 
     THU_MUC_RA.mkdir(parents=True, exist_ok=True)
 
-    # Kiểm tra riêng base.html cũng dựng sạch với StrictUndefined
+    # Kiểm tra riêng base.html (chưa đăng nhập và đã đăng nhập có menu tài khoản) với StrictUndefined
     env.globals["get_flashed_messages"] = lambda with_categories=False: []
     env.get_template("base.html").render(**bien_chung(kho))
+    env.get_template("base.html").render(**bien_chung(kho, khach=kho["khach_mau"], so_don_dang_xu_ly=2))
 
     so_loi = 0
     for tpl_path, ten_ra, ctx, flashes in cac_trang:

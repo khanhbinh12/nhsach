@@ -4,6 +4,7 @@ from urllib.parse import parse_qs, urlsplit
 import unittest
 
 from flask import template_rendered
+from jinja2 import ChoiceLoader, DictLoader
 
 from nha_sach import create_app
 from nha_sach.loi import LoiNghiepVu
@@ -39,7 +40,10 @@ class TestSuaDiemYeu(unittest.TestCase):
         self.assertTrue(all("Kim Đồng" in item.nha_xuat_ban for item in sach))
 
     def test_ho_so_va_dia_chi_dat_hang_gan_nhat(self):
-        khach = self.shop.dang_ky("An", "an@example.invalid", "0901234567", "kiem-thu", "kiem-thu")
+        self.app.jinja_loader = ChoiceLoader([
+            self.app.jinja_loader, DictLoader({"tai_khoan/thong_tin.html": "{{ so_don }}"}),
+        ])
+        khach = self.shop.dang_ky("An", "an@example.invalid", "0901234567", "kiem-thu", "kiem-thu", dia_chi="123 Duong Le Loi")
         with self.c.session_transaction() as ss:
             ss["ma_khach"] = khach.ma
         don = self.shop.dat_hang(
@@ -54,6 +58,7 @@ class TestSuaDiemYeu(unittest.TestCase):
         r = self.post("/tai-khoan/ho-so", ho_ten="An mới", dien_thoai="+84 912 345 678", dia_chi="Đà Nẵng")
         self.assertEqual(r.location, "/tai-khoan")
         self.c.get("/tai-khoan")
+        self.assertEqual(self.ngu_canh["so_don"], 1)
         self.assertEqual(self.ngu_canh["ho_so"]["dien_thoai"], "0912345678")
         self.assertEqual(self.ngu_canh["ho_so"]["dia_chi"], "Đà Nẵng")
         self.assertEqual(self.ql.lay_don(don.ma).dia_chi, "99 Lê Lợi")

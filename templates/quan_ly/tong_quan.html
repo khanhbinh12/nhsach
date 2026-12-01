@@ -18,6 +18,7 @@
 </div>
 
 {# 4 thẻ chỉ số chính #}
+{% set so_cho_tt = don_cho_thanh_toan if (don_cho_thanh_toan is defined and don_cho_thanh_toan is not none) else (the.get('don_cho_thanh_toan', 0) if the is mapping else (the.don_cho_thanh_toan if the.don_cho_thanh_toan is defined else 0)) %}
 <section class="luoi-the-so" aria-label="Chỉ số tổng quan">
   <article class="the-so the-so--nhan">
     <div class="the-so__nhan">Doanh thu tháng này</div>
@@ -25,10 +26,10 @@
     <div class="the-so__phu">Chỉ tính đơn đã hoàn thành</div>
   </article>
 
-  <a href="/quan-ly/don?trang_thai=cho_xac_nhan" class="the-so">
-    <div class="the-so__nhan">Đơn chờ xác nhận</div>
-    <div class="the-so__gia-tri">{{ the.don_cho_xac_nhan }}</div>
-    <div class="the-so__phu">Bấm để xử lý đơn mới &rarr;</div>
+  <a href="/quan-ly/don?trang_thai=cho_thanh_toan" class="the-so{% if so_cho_tt > 0 %} the-so--canh-bao{% endif %}">
+    <div class="the-so__nhan">Chờ thanh toán chuyển khoản</div>
+    <div class="the-so__gia-tri">{{ so_cho_tt }}</div>
+    <div class="the-so__phu">Đơn chuyển khoản chưa xác nhận tiền &rarr;</div>
   </a>
 
   <a href="/quan-ly/sach?loc=sap_het" class="the-so{% if the.sach_sap_het > 0 %} the-so--canh-bao{% endif %}">

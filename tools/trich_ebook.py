@@ -199,14 +199,73 @@ def cap_nhat_danh_muc(tep_trich, tep_mau):
     tep_mau.write_text(json.dumps(mau, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
 
 
+def them_dot(dot, cac_nguon, tep_noi_dung, tep_mau, tep_review, thu_muc_bia):
+    """Thêm một đợt sách: bìa lấy từ EPUB, giới thiệu và review lấy từ tep_noi_dung (viết tay)."""
+    noi_dung = json.loads(tep_noi_dung.read_text(encoding="utf8"))
+    epub = {}
+    for nguon in cac_nguon:
+        for tep in sorted(nguon.rglob("*.epub")):
+            try:
+                sach, bia = EbookEpub(tep).doc()
+            except (ValueError, KeyError, ElementTree.ParseError, StopIteration) as exc:
+                print(f"Bỏ qua EPUB {tep.name}: {type(exc).__name__}")
+                continue
+            epub.setdefault(slug(sach["title"]), (sach, bia))
+    mau = json.loads(tep_mau.read_text(encoding="utf8"))
+    reviews = json.loads(tep_review.read_text(encoding="utf8"))
+    da_co = {slug(s["tieu_de"]) for s in mau["sach"]}
+    co_review = {r["tieu_de_sach"] for r in reviews}
+    danh_muc = {m["duong_dan"] for m in mau["danh_muc"]}
+    thu_muc_bia.mkdir(parents=True, exist_ok=True)
+    them = 0
+    for index, muc in enumerate(noi_dung):
+        khoa = slug(muc["tieu_de"])
+        if khoa not in epub:
+            raise ValueError(f"Không thấy EPUB cho: {muc['tieu_de']}")
+        if muc["danh_muc"] not in danh_muc:
+            raise ValueError(f"Danh mục chưa có: {muc['danh_muc']}")
+        sach, bia = epub[khoa]
+        anh_bia = None
+        if bia:
+            tep_bia = thu_muc_bia / (khoa + ".jpg")
+            tep_bia.write_bytes(nen_bia(BytesIO(bia[1])))
+            anh_bia = f"/bia-ebook/{tep_bia.name}"
+        if khoa not in da_co:
+            gia_bia = 79000 + index % 9 * 10000
+            mau["sach"].append(dict(
+                tieu_de=muc["tieu_de"], tac_gia=muc["tac_gia"],
+                nha_xuat_ban=sach["publisher"] or None, nam_xuat_ban=None, so_trang=None,
+                gia=gia_bia - 10000, gia_bia=gia_bia, ton_kho=6 + 3 * (index % 4),
+                mo_ta=muc["mo_ta"], danh_muc=muc["danh_muc"], mau_bia="#2b4c7e",
+                anh_bia=anh_bia, dot=dot,
+            ))
+            da_co.add(khoa)
+            them += 1
+        if muc["tieu_de"] not in co_review:
+            reviews.append(dict(
+                tieu_de_sach=muc["tieu_de"], tieu_de=muc["review_tieu_de"], noi_dung=muc["review"],
+                tac_gia_review="Nhà Sách Tri Thức (AI viết)", trang_thai="da_duyet",
+            ))
+    tep_mau.write_text(json.dumps(mau, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+    tep_review.write_text(json.dumps(reviews, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+    print(f"Đợt {dot}: thêm {them} sách, tổng {len(mau['sach'])} sách, {len(reviews)} review.")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--nguon", type=Path, default=Path("du_lieu/ebook_nguon"))
+    p.add_argument("--nguon", type=Path, action="append")
     p.add_argument("--dich", type=Path, default=Path("du_lieu/ebook_trich.json"))
     p.add_argument("--bia", type=Path, default=Path("du_lieu/bia"))
     p.add_argument("--cap-nhat-mau", type=Path)
+    p.add_argument("--dot", help="Tên đợt bổ sung, vd dot2; dùng kèm --noi-dung")
+    p.add_argument("--noi-dung", type=Path)
     a = p.parse_args()
-    chay(a.nguon, a.dich, a.bia)
+    nguon = a.nguon or [Path("du_lieu/ebook_nguon")]
+    if a.dot:
+        them_dot(a.dot, nguon, a.noi_dung, Path("du_lieu/sach_mau.json"),
+                 Path("du_lieu/review_mau.json"), a.bia)
+        return
+    chay(nguon[0], a.dich, a.bia)
     if a.cap_nhat_mau:
         cap_nhat_danh_muc(a.dich, a.cap_nhat_mau)
 

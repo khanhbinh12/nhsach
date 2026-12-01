@@ -8,26 +8,9 @@
   {% block head_them %}{% endblock %}
 </head>
 <body data-csrf="{{ csrf }}">
+  {% set duong_hien_tai = request.path if request is defined and request.path is defined else '' %}
+  {% set dm_hien_tai = request.args.get('danh_muc', '') if request is defined and request.args is defined else '' %}
   <a class="bo-qua-noi-dung" href="#noi-dung-chinh">Bỏ qua đến nội dung chính</a>
-  {# Dải thông tin tiện ích phía trên #}
-  <div class="dai-tien-ich">
-    <div class="khung dai-tien-ich__noi">
-      <div class="dai-tien-ich__tin">
-        <span>Miễn phí giao hàng cho đơn từ 300.000 đ</span>
-        <span class="dai-tien-ich__cham dai-tien-ich__cham-an">•</span>
-        <span class="dai-tien-ich__cham-an">Thanh toán khi nhận hàng hoặc mã QR tiện lợi</span>
-      </div>
-      <div class="dai-tien-ich__link">
-        <a href="/tra-cuu" class="dai-tien-ich__tra-cuu">Tra cứu đơn</a>
-        <a href="/sach" class="dai-tien-ich__link-an">Tất cả sách</a>
-        {% if la_quan_ly %}
-          <a href="/quan-ly/" class="dai-tien-ich__link-an">Trang quản lý</a>
-        {% else %}
-          <a href="/quan-ly/dang-nhap" class="dai-tien-ich__link-an">Quản lý</a>
-        {% endif %}
-      </div>
-    </div>
-  </div>
 
   {# Đầu trang chính: trên <=520px gọn ~155px, gộp Đăng nhập + Đăng ký thành nút Tài khoản #}
   <div class="dau-trang">
@@ -58,14 +41,42 @@
 
           <div class="tai-khoan-cum">
             {% if khach %}
-              <a href="/tai-khoan" class="tai-khoan-the" title="Đơn hàng của {{ khach.ho_ten }}">
-                <span class="tai-khoan-the__avt">{{ khach.ho_ten[:1]|upper }}</span>
-                <span class="tai-khoan-the__ten">{{ khach.ho_ten }}</span>
-              </a>
-              <form class="form-inline" method="post" action="/dang-xuat">
-                <input type="hidden" name="csrf" value="{{ csrf }}">
-                <button type="submit" class="nut nut--nhe nut--nho">Thoát</button>
-              </form>
+              {% set so_don_xl = so_don_dang_xu_ly if (so_don_dang_xu_ly is defined and so_don_dang_xu_ly is not none) else 0 %}
+              {% set dang_o_tk = duong_hien_tai in ('/tai-khoan', '/tai-khoan/don-hang') %}
+              <details class="menu-tk">
+                <summary class="tai-khoan-the menu-tk__nut{% if dang_o_tk %} tai-khoan-the--chon{% endif %}"
+                         aria-label="Tài khoản {{ khach.ho_ten }}{% if so_don_xl > 0 %}, {{ so_don_xl }} đơn đang xử lý{% endif %}">
+                  <span class="menu-tk__avt-boc" aria-hidden="true">
+                    <span class="tai-khoan-the__avt">{{ khach.ho_ten[:1]|upper }}</span>
+                    {% if so_don_xl > 0 %}
+                      <span class="menu-tk__cham"></span>
+                    {% endif %}
+                  </span>
+                  <span class="tai-khoan-the__ten">{{ khach.ho_ten }}</span>
+                  <svg class="menu-tk__mui-ten" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"/>
+                  </svg>
+                </summary>
+                <div class="menu-tk__bang">
+                  <a href="/tai-khoan"
+                     class="menu-tk__muc{% if duong_hien_tai == '/tai-khoan' %} menu-tk__muc--chon{% endif %}"
+                     {% if duong_hien_tai == '/tai-khoan' %}aria-current="page"{% endif %}>
+                    Tài khoản của tôi
+                  </a>
+                  <a href="/tai-khoan/don-hang"
+                     class="menu-tk__muc{% if duong_hien_tai == '/tai-khoan/don-hang' %} menu-tk__muc--chon{% endif %}"
+                     {% if duong_hien_tai == '/tai-khoan/don-hang' %}aria-current="page"{% endif %}>
+                    <span>Đơn mua</span>
+                    {% if so_don_xl > 0 %}
+                      <span class="menu-tk__dem">{{ so_don_xl }}</span>
+                    {% endif %}
+                  </a>
+                  <form class="menu-tk__form" method="post" action="/dang-xuat">
+                    <input type="hidden" name="csrf" value="{{ csrf }}">
+                    <button type="submit" class="menu-tk__muc menu-tk__muc--thoat">Đăng xuất</button>
+                  </form>
+                </div>
+              </details>
             {% else %}
               <a href="/dang-nhap" class="nut nut--phu nut--nho tai-khoan-cum__desktop">Đăng nhập</a>
               <a href="/dang-ky" class="nut nut--chinh nut--nho tai-khoan-cum__desktop">Đăng ký</a>
@@ -104,8 +115,6 @@
     <nav class="thanh-danh-muc" aria-label="Thể loại sách">
       <div class="khung thanh-danh-muc__cuon" data-cuon-ngang>
         <ul class="menu-danh-muc">
-          {% set duong_hien_tai = request.path if request is defined and request.path is defined else '' %}
-          {% set dm_hien_tai = request.args.get('danh_muc', '') if request is defined and request.args is defined else '' %}
           {% set dang_tat_ca = (duong_hien_tai == '/sach' and not dm_hien_tai) %}
           <li class="menu-danh-muc__muc">
             <a href="/sach" class="menu-danh-muc__link menu-danh-muc__link--tat-ca{% if dang_tat_ca %} menu-danh-muc__link--chon{% endif %}"{% if dang_tat_ca %} aria-current="page"{% endif %}>
@@ -176,7 +185,7 @@
           </span>
         </a>
         <p class="chan-trang__gioi-thieu">
-          Tuyển chọn sách bản quyền đa dạng thể loại từ văn học, kinh tế, kỹ năng đến thiếu nhi. Đặt nhanh không cần tài khoản, giao tận tay toàn quốc.
+          Tuyển chọn sách bản quyền đa dạng thể loại từ văn học, kinh tế, kỹ năng đến thiếu nhi. Đặt sách dễ dàng, theo dõi đơn trong tài khoản và giao tận tay toàn quốc.
         </p>
       </div>
 
@@ -196,11 +205,11 @@
           <li><a href="/sach?sap_xep=ban_chay">Sách bán chạy nhất</a></li>
           <li><a href="/sach?giam_gia=1&sap_xep=giam_sau">Sách đang ưu đãi</a></li>
           <li><a href="/gio">Giỏ hàng của bạn</a></li>
-          <li><a href="/tra-cuu">Tra cứu đơn hàng</a></li>
+          <li><a href="/tai-khoan/don-hang">Đơn hàng của tôi</a></li>
           {% if khach %}
-            <li><a href="/tai-khoan">Đơn hàng của tôi</a></li>
+            <li><a href="/tai-khoan">Tài khoản của tôi</a></li>
           {% else %}
-            <li><a href="/dang-nhap">Đăng nhập / Theo dõi đơn</a></li>
+            <li><a href="/dang-nhap">Đăng nhập / Đăng ký</a></li>
           {% endif %}
           {% if la_quan_ly %}
             <li><a href="/quan-ly/">Trang quản lý</a></li>

@@ -27,7 +27,7 @@ def create_app(cau_hinh=None, *, dich_vu=None):
 
     app.extensions["nha_sach_cua_hang"] = cua_hang
     app.extensions["nha_sach_quan_ly"] = quan_ly
-    _gan_dung_chung(app, cua_hang, phien_quan_ly)
+    _gan_dung_chung(app, cua_hang, quan_ly, phien_quan_ly)
     with app.app_context():
         app.register_blueprint(tao_cua_hang(cua_hang, quan_ly))
         app.register_blueprint(tao_quan_ly(
@@ -78,20 +78,34 @@ def _tao_flask(cau_hinh):
     return app
 
 
-def _gan_dung_chung(app, cua_hang, phien_quan_ly):
+def _gan_dung_chung(app, cua_hang, quan_ly, phien_quan_ly):
     @app.before_request
     def chuan_bi():
         g.khach = cua_hang.lay_khach(session.get("ma_khach"))
         if "csrf" not in session:
             session["csrf"] = token_urlsafe(32)
-        if request.method == "POST":
+        can_dang_nhap = g.khach is None and (
+            request.endpoint == "cua_hang.huy_don"
+            or (request.endpoint == "cua_hang.dat_hang" and request.args.get("vang_lai") != "1")
+        )
+        if request.method == "POST" and request.endpoint is not None and not can_dang_nhap:
             gui = request.form.get("csrf", "").encode()
             if not hmac.compare_digest(session["csrf"].encode(), gui):
                 abort(400, "Hãy tải lại trang và thử lại.")
 
+        chay = getattr(quan_ly, "chay", None)
+        mo_trang_don = request.endpoint in (
+            "quan_ly.tong_quan", "quan_ly.danh_sach_don", "quan_ly.chi_tiet_don",
+        ) and phien_quan_ly.hop_le(session.get("quan_ly"))
+        # Nếu quản lý đang xác nhận tiền, xử lý yêu cầu trước khi chạy kiểm tra đến hạn.
+        if chay is not None and request.endpoint != "quan_ly.da_thanh_toan":
+            chay(gioi_han=not mo_trang_don)
+
     @app.context_processor
     def bien_chung():
+        so_don = cua_hang.so_don_dang_xu_ly(g.khach.ma) if g.khach is not None else None
         return dict(
+            so_don_dang_xu_ly=so_don,
             csrf=session["csrf"], khach=g.khach,
             la_quan_ly=phien_quan_ly.hop_le(session.get("quan_ly")),
             so_trong_gio=sum(session.get("gio", {}).values()),
@@ -102,7 +116,13 @@ def _gan_dung_chung(app, cua_hang, phien_quan_ly):
     def header(phan_hoi):
         phan_hoi.headers["X-Content-Type-Options"] = "nosniff"
         phan_hoi.headers["X-Frame-Options"] = "DENY"
-        phan_hoi.headers["Referrer-Policy"] = "same-origin"
+        if request.blueprint == "cua_hang" and request.endpoint in (
+            "cua_hang.xem_don_vang_lai", "cua_hang.huy_don_vang_lai",
+        ):
+            phan_hoi.headers["Referrer-Policy"] = "no-referrer"
+            phan_hoi.headers["Cache-Control"] = "private, no-store"
+        else:
+            phan_hoi.headers["Referrer-Policy"] = "same-origin"
         return phan_hoi
 
     @app.template_filter("tien")

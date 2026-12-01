@@ -33,6 +33,6 @@ class TestWebTiemPhuThuoc(unittest.TestCase):
         dong_ho = SimpleNamespace(bay_gio=lambda: luc, hom_nay=luc.date)
         with TemporaryDirectory() as tmp:
             cua_hang, quan_ly = tao_dich_vu(Path(tmp) / "test.db", dong_ho)
-            khach = cua_hang.dang_ky("An", "an@example.invalid", "0901234567", "kiem-thu", "kiem-thu")
+            khach = cua_hang.dang_ky("An", "an@example.invalid", "0901234567", "kiem-thu", "kiem-thu", dia_chi="123 Duong Le Loi")
             self.assertEqual(khach.ngay_tao, luc)
             self.assertEqual(quan_ly.tong_quan()["doanh_thu_ngay"][-1]["ngay"], "2030-01-02")

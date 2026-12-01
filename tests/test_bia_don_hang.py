@@ -24,6 +24,7 @@ class TestBiaDonHang(unittest.TestCase):
                 sach = ngucanh["sach"]
                 with khach.session_transaction() as ss:
                     csrf = ss["csrf"]
+                    ss["ma_khach"] = 1
                 khach.post("/gio/them", data={"csrf": csrf, "ma": 1})
                 gio = khach.get("/gio")
                 self.assertEqual(ngucanh["gio"].muc[0].sach.bia, sach.bia)
@@ -39,6 +40,7 @@ class TestBiaDonHang(unittest.TestCase):
                 quan_ly.get("/quan-ly/dang-nhap")
                 with quan_ly.session_transaction() as ss:
                     csrf = ss["csrf"]
+                    ss["ma_khach"] = 1
                 quan_ly.post("/quan-ly/dang-nhap", data={"csrf": csrf, "mat_khau": "admin"})
                 don_quan_ly = quan_ly.get(f"/quan-ly/don/{don.ma}")
 

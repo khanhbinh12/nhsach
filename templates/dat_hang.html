@@ -4,10 +4,16 @@
 {% block tieu_de %}Đặt hàng — Nhà Sách Tri Thức{% endblock %}
 
 {% block noi_dung %}
-{% set md = mac_dinh or {} %}
+{% set gt = giao_toi if (giao_toi is defined and giao_toi) else (mac_dinh if (mac_dinh is defined and mac_dinh) else {}) %}
+{% set md = mac_dinh if (mac_dinh is defined and mac_dinh) else {} %}
 {% set lt = loi_truong or {} %}
-{% set pt_chon = md.get('phuong_thuc') or 'cod' %}
-{% set mgg_val = ma_giam_gia if ma_giam_gia is defined else '' %}
+{% set mo_giao = mo_form_giao if mo_form_giao is defined else false %}
+{% set gt_ten = gt.get('ho_ten') if gt.get('ho_ten') is not none else '' %}
+{% set gt_sdt = gt.get('dien_thoai') if gt.get('dien_thoai') is not none else '' %}
+{% set gt_dc = gt.get('dia_chi') if gt.get('dia_chi') is not none else '' %}
+{% set pt_chon = (phuong_thuc if (phuong_thuc is defined and phuong_thuc) else None) or gt.get('phuong_thuc') or md.get('phuong_thuc') or 'cod' %}
+{% set ghi_chu_val = (ghi_chu if (ghi_chu is defined and ghi_chu is not none) else None) if (ghi_chu is defined and ghi_chu is not none) else (gt.get('ghi_chu') or md.get('ghi_chu') or '') %}
+{% set mgg_val = ma_giam_gia if (ma_giam_gia is defined and ma_giam_gia) else '' %}
 
 <div class="khung trang-con">
   <nav class="duong-dan" aria-label="Đường dẫn">
@@ -21,9 +27,9 @@
   <h1 class="tieu-de-trang" style="margin-bottom: 6px;">Thông tin đặt hàng</h1>
   <p class="phu-de-trang" style="margin-bottom: 20px;">
     {% if khach %}
-      Đang đặt dưới tài khoản <strong>{{ khach.ho_ten }}</strong> — đơn hàng sẽ tự lưu trong mục Đơn của tôi.
+    Đang đặt dưới tài khoản <strong>{{ khach.ho_ten }}</strong> — đơn hàng sẽ tự lưu trong mục <a href="/tai-khoan/don-hang" style="color: var(--nhan); font-weight: 700;">Đơn hàng của tôi</a>.
     {% else %}
-      Mua nhanh không cần đăng nhập — bạn sẽ nhận mã tra cứu ngay sau khi xác nhận đơn.
+    Bạn đang mua không cần đăng nhập. <a href="/dang-nhap?tiep=/dat-hang">Đăng nhập để dùng thông tin giao hàng đã lưu</a>.
     {% endif %}
   </p>
 
@@ -50,46 +56,71 @@
 
   {% if gio.muc %}
     <div class="bo-cuc-2-cot">
-      <form id="form-dat-hang" class="hop-trang" method="post" action="/dat-hang" data-dang-xu-ly>
+      <form id="form-dat-hang" class="hop-trang" method="post" action="/dat-hang{% if not khach %}?vang_lai=1{% endif %}" data-dang-xu-ly>
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="ma_thao_tac" value="{{ ma_thao_tac }}">
 
-        <h2 class="hop-trang__tieu-de">1. Địa chỉ nhận sách</h2>
-        <div class="luoi-form-2">
-          <div class="truong">
-            <label class="truong__nhan" for="ho-ten">Họ và tên <span class="truong__bat-buoc">*</span></label>
-            <input id="ho-ten" class="o-nhap{% if lt.get('ho_ten') %} o-nhap--loi{% endif %}" type="text" name="ho_ten" required autocomplete="name"
-                   value="{{ md.get('ho_ten') or '' }}" placeholder="Nguyễn Văn An"
-                   {% if lt.get('ho_ten') %}aria-invalid="true" aria-describedby="loi-ho-ten"{% endif %}>
-            {% if lt.get('ho_ten') %}
-              <p id="loi-ho-ten" class="truong__loi" role="alert">{{ lt['ho_ten'] }}</p>
+        <h2 class="hop-trang__tieu-de">1. Giao tới</h2>
+        <div class="the-giao-toi">
+          <div class="the-giao-toi__dau">
+            <div class="the-giao-toi__nguoi">
+              <strong>{{ gt_ten or (khach.ho_ten if khach else "Thông tin người nhận") }}</strong>
+              {% if gt_sdt %}
+                <span class="the-giao-toi__cham" aria-hidden="true">•</span>
+                <span>{{ gt_sdt }}</span>
+              {% endif %}
+            </div>
+            {% if gt_dc %}
+              <p class="the-giao-toi__dia-chi">{{ gt_dc }}</p>
+            {% else %}
+              <p class="the-giao-toi__dia-chi the-giao-toi__dia-chi--thieu">Chưa có địa chỉ giao hàng — hãy nhập thông tin nhận sách bên dưới.</p>
             {% endif %}
           </div>
-          <div class="truong">
-            <label class="truong__nhan" for="dien-thoai">Số điện thoại <span class="truong__bat-buoc">*</span></label>
-            <input id="dien-thoai" class="o-nhap{% if lt.get('dien_thoai') %} o-nhap--loi{% endif %}" type="tel" name="dien_thoai" required autocomplete="tel" inputmode="tel"
-                   value="{{ md.get('dien_thoai') or '' }}" placeholder="0901 234 567"
-                   {% if lt.get('dien_thoai') %}aria-invalid="true" aria-describedby="loi-dien-thoai"{% endif %}>
-            {% if lt.get('dien_thoai') %}
-              <p id="loi-dien-thoai" class="truong__loi" role="alert">{{ lt['dien_thoai'] }}</p>
-            {% endif %}
-          </div>
-        </div>
 
-        <div class="truong">
-          <label class="truong__nhan" for="dia-chi">Địa chỉ giao hàng <span class="truong__bat-buoc">*</span></label>
-          <input id="dia-chi" class="o-nhap{% if lt.get('dia_chi') %} o-nhap--loi{% endif %}" type="text" name="dia_chi" required autocomplete="street-address"
-                 value="{{ md.get('dia_chi') or '' }}" placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố"
-                 {% if lt.get('dia_chi') %}aria-invalid="true" aria-describedby="loi-dia-chi"{% endif %}>
-          {% if lt.get('dia_chi') %}
-            <p id="loi-dia-chi" class="truong__loi" role="alert">{{ lt['dia_chi'] }}</p>
-          {% endif %}
+          <details class="doi-giao-toi"{% if mo_giao %} open{% endif %}>
+            <summary class="doi-giao-toi__nut">
+              <span class="doi-giao-toi__nhan-mo">Đổi</span>
+              <span class="doi-giao-toi__nhan-dong">Thu gọn</span>
+            </summary>
+            <div class="doi-giao-toi__form">
+              <div class="luoi-form-2">
+                <div class="truong">
+                  <label class="truong__nhan" for="ho-ten">Họ và tên <span class="truong__bat-buoc">*</span></label>
+                  <input id="ho-ten" class="o-nhap{% if lt.get('ho_ten') %} o-nhap--loi{% endif %}" type="text" name="ho_ten" autocomplete="name"
+                         value="{{ gt_ten }}" placeholder="Nguyễn Văn An"
+                         {% if lt.get('ho_ten') %}aria-invalid="true" aria-describedby="loi-ho-ten"{% endif %}>
+                  {% if lt.get('ho_ten') %}
+                    <p id="loi-ho-ten" class="truong__loi" role="alert">{{ lt['ho_ten'] }}</p>
+                  {% endif %}
+                </div>
+                <div class="truong">
+                  <label class="truong__nhan" for="dien-thoai">Số điện thoại <span class="truong__bat-buoc">*</span></label>
+                  <input id="dien-thoai" class="o-nhap{% if lt.get('dien_thoai') %} o-nhap--loi{% endif %}" type="tel" name="dien_thoai" autocomplete="tel" inputmode="tel"
+                         value="{{ gt_sdt }}" placeholder="0901 234 567"
+                         {% if lt.get('dien_thoai') %}aria-invalid="true" aria-describedby="loi-dien-thoai"{% endif %}>
+                  {% if lt.get('dien_thoai') %}
+                    <p id="loi-dien-thoai" class="truong__loi" role="alert">{{ lt['dien_thoai'] }}</p>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="truong" style="margin-bottom: 0;">
+                <label class="truong__nhan" for="dia-chi">Địa chỉ giao hàng <span class="truong__bat-buoc">*</span></label>
+                <input id="dia-chi" class="o-nhap{% if lt.get('dia_chi') %} o-nhap--loi{% endif %}" type="text" name="dia_chi" autocomplete="street-address"
+                       value="{{ gt_dc }}" placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố"
+                       {% if lt.get('dia_chi') %}aria-invalid="true" aria-describedby="loi-dia-chi"{% endif %}>
+                {% if lt.get('dia_chi') %}
+                  <p id="loi-dia-chi" class="truong__loi" role="alert">{{ lt['dia_chi'] }}</p>
+                {% endif %}
+              </div>
+            </div>
+          </details>
         </div>
 
         <div class="truong" style="margin-bottom: 24px;">
           <label class="truong__nhan" for="ghi-chu">Ghi chú giao hàng (không bắt buộc)</label>
           <textarea id="ghi-chu" class="o-van-ban" name="ghi_chu"
-                    placeholder="Ví dụ: giao giờ hành chính, gọi trước khi đến...">{{ md.get('ghi_chu') or '' }}</textarea>
+                    placeholder="Ví dụ: giao giờ hành chính, gọi trước khi đến...">{{ ghi_chu_val }}</textarea>
         </div>
 
         <h2 class="hop-trang__tieu-de">2. Phương thức thanh toán</h2>
@@ -133,7 +164,7 @@
         </div>
 
         <button type="submit" class="nut nut--chinh nut--lon nut--rong" name="hanh_dong" value="dat" data-nhan-xu-ly="Đang xử lý…">
-          Xác nhận đặt hàng — {{ gio.tong | tien }}
+          Đặt hàng — {{ gio.tong | tien }}
         </button>
       </form>
 

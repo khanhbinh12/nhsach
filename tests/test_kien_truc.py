@@ -98,6 +98,10 @@ class TestKienTruc(unittest.TestCase):
             with client.session_transaction() as ss:
                 ss["csrf"] = "kiem-sql"
             client.post("/quan-ly/dang-nhap", data={"csrf": "kiem-sql", "mat_khau": "admin"})
+            quan_ly = app.extensions["nha_sach_quan_ly"]
+            cai_dat = quan_ly.trang_tu_dong()["cai_dat"]
+            quan_ly.luu_cai_dat_tu_dong(dict(cai_dat, bat=False))
+            app.test_client().get("/")
             base_connect = sqlite3.connect
             sql = []
             render = {}
@@ -123,7 +127,6 @@ class TestKienTruc(unittest.TestCase):
 
             with template_rendered.connected_to(da_render, app):
                 truoc = dem()
-                quan_ly = app.extensions["nha_sach_quan_ly"]
                 with quan_ly.csdl.giao_dich() as conn:
                     conn.execute("""WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<40)
                         INSERT INTO khach_hang(ma,ho_ten,email,dien_thoai,mat_khau_bam,ngay_tao)
@@ -134,7 +137,7 @@ class TestKienTruc(unittest.TestCase):
                     conn.execute("""INSERT INTO don_hang
                         (ma_tra_cuu,ho_ten,dien_thoai,dia_chi,phuong_thuc,trang_thai,
                          tam_tinh,giam_gia,phi_giao,tong,tao_luc,cap_nhat_luc)
-                        SELECT 'SQL'||ma,'An','0900000000','Huế','cod','cho_xac_nhan',
+                        SELECT 'SQL'||ma,'An','0900000000','Huế','cod','dang_giao',
                                1,0,0,1,'2030-01-01','2030-01-01' FROM khach_hang WHERE ma>100""")
                 sau = dem()
                 self.assertGreater(render["ket_qua"].tong, 40)

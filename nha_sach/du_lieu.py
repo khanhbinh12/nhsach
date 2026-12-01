@@ -45,8 +45,12 @@ class NapDuLieuMau:
     def nap(self, duong_dan):
         du_lieu = doc_du_lieu_mau(duong_dan)
         hom_nay = self.dong_ho.bay_gio()
-        sach_cu = [item for item in du_lieu["sach"] if not item.get("ebook_mau")]
+        sach_cu = [item for item in du_lieu["sach"] if not item.get("ebook_mau") and not item.get("dot")]
         ebook = [item for item in du_lieu["sach"] if item.get("ebook_mau")]
+        cac_dot = {}  # đợt bổ sung sau (tools/trich_ebook.py --dot), nạp được vào cả CSDL đang chạy
+        for item in du_lieu["sach"]:
+            if item.get("dot"):
+                cac_dot.setdefault(item["dot"], []).append(item)
         if not sach_cu:
             raise ValueError("Không có sách mẫu gốc.")
         with self.csdl.giao_dich() as conn:
@@ -60,6 +64,11 @@ class NapDuLieuMau:
             if them:
                 self._danh_muc_va_sach(conn, du_lieu["danh_muc"], ebook, hom_nay)
                 DiChuyenLuocDo.nap_noi_dung_demo(conn)
+            for ten, ds in cac_dot.items():
+                if KhoDuLieuMau(conn).ghi_nhan(f"ebook_{ten}"):
+                    self._danh_muc_va_sach(conn, du_lieu["danh_muc"], ds, hom_nay)
+                    DiChuyenLuocDo.nap_noi_dung_demo(conn)
+                    them = True
         return dau or them
 
     @staticmethod
@@ -104,29 +113,30 @@ class NapDuLieuMau:
                 kho_don, tieu_de, sach[tieu_de], luc, TrangThaiDon.HOAN_THANH,
                 f"du-lieu-mau-{index}", ten, khach[ten],
             )
-            kho_don.xac_nhan_thanh_toan(don.ma, luc)
+            kho_don.xac_nhan_thanh_toan(don.ma, luc, don.trang_thai)
             kho_danh_gia.luu(sach[tieu_de][0], khach[ten], item["so_sao"], item["noi_dung"], luc)
 
     def _don_dang_xu_ly(self, conn, sach, hom_nay):
         kho_don, kho_sach = KhoDonHang(conn), KhoSach(conn)
-        trang_thai = (TrangThaiDon.CHO_XAC_NHAN, TrangThaiDon.DANG_CHUAN_BI, TrangThaiDon.DANG_GIAO)
+        trang_thai = (TrangThaiDon.DANG_GIAO, TrangThaiDon.CHO_THANH_TOAN, TrangThaiDon.DANG_GIAO)
         for index, (tt, tieu_de) in enumerate(zip(trang_thai, sach), 1):
             if not kho_sach.tru_ton(sach[tieu_de][0], 1):
                 raise ValueError(f"Không đủ tồn để nạp đơn mẫu cho {tieu_de}.")
             self._them_don(
-                kho_don, tieu_de, sach[tieu_de], hom_nay - timedelta(days=index),
+                kho_don, tieu_de, sach[tieu_de], hom_nay,
                 tt, f"du-lieu-mau-dang-xu-ly-{index}", "Khách vãng lai mẫu",
+                phuong_thuc=PhuongThuc.CHUYEN_KHOAN if tt == TrangThaiDon.CHO_THANH_TOAN else PhuongThuc.COD,
             )
 
     @staticmethod
-    def _them_don(kho, tieu_de, sach, luc, trang_thai, ma_thao_tac, ten, ma_khach=None):
+    def _them_don(kho, tieu_de, sach, luc, trang_thai, ma_thao_tac, ten, ma_khach=None, *, phuong_thuc=PhuongThuc.COD):
         ma_sach, gia = sach
         phi_giao = ChinhSachGiaoHang().tinh_phi(gia)
         return kho.them(
             dict(
                 ma_tra_cuu=kho.tao_ma_tra_cuu(), ma_khach=ma_khach, ho_ten=ten,
                 dien_thoai="0900000000", dia_chi="Địa chỉ mẫu", ghi_chu="Đơn mẫu",
-                phuong_thuc=PhuongThuc.COD, trang_thai=trang_thai, tam_tinh=gia, giam_gia=0,
+                phuong_thuc=phuong_thuc, trang_thai=trang_thai, tam_tinh=gia, giam_gia=0,
                 phi_giao=phi_giao, tong=gia + phi_giao, ma_giam_gia=None,
                 tao_luc=luc.isoformat(), cap_nhat_luc=luc.isoformat(),
             ),

@@ -8,11 +8,39 @@ from datetime import date, datetime
 from secrets import choice
 from string import ascii_uppercase, digits
 
+# Bỏ O/0 và I/1 để khách chép tay hoặc đọc qua điện thoại không bị nhầm.
+KY_TU_MA_TRA_CUU = "".join(c for c in ascii_uppercase + digits if c not in "OI01")
+
 from .mo_hinh import (
     BaiReview, DanhGia, DanhGiaCongKhai, DanhGiaQuanLy, DanhMuc, DanhMucDemSach,
     DoanhThuNgay, DonHang, DongXuatDon, KhachHang, KhachTongHop, MaGiamGia, MucDon,
     PhuongThuc, Sach, SachCuaReview, Trang, TrangThaiDon, TrangThaiReview, khoa_tim,
 )
+
+
+SCHEMA_DON_HANG = """CREATE TABLE IF NOT EXISTS don_hang (
+    ma INTEGER PRIMARY KEY,
+    ma_tra_cuu TEXT NOT NULL UNIQUE,
+    ma_khach INTEGER REFERENCES khach_hang(ma),
+    ho_ten TEXT NOT NULL,
+    dien_thoai TEXT NOT NULL,
+    dia_chi TEXT NOT NULL,
+    ghi_chu TEXT NOT NULL DEFAULT '',
+    phuong_thuc TEXT NOT NULL CHECK (phuong_thuc IN ('cod', 'chuyen_khoan')),
+    da_thanh_toan INTEGER NOT NULL DEFAULT 0 CHECK (da_thanh_toan IN (0, 1)),
+    da_hoan_tien INTEGER NOT NULL DEFAULT 0 CHECK (da_hoan_tien IN (0, 1)),
+    trang_thai TEXT NOT NULL CHECK (trang_thai IN
+        ('cho_thanh_toan', 'dang_giao', 'hoan_thanh', 'da_huy')),
+    tam_tinh INTEGER NOT NULL CHECK (tam_tinh >= 0),
+    giam_gia INTEGER NOT NULL CHECK (giam_gia BETWEEN 0 AND tam_tinh),
+    phi_giao INTEGER NOT NULL CHECK (phi_giao >= 0),
+    tong INTEGER NOT NULL CHECK (tong = tam_tinh - giam_gia + phi_giao),
+    ma_giam_gia TEXT REFERENCES ma_giam_gia(ma),
+    tao_luc TEXT NOT NULL,
+    cap_nhat_luc TEXT NOT NULL,
+    tu_huy_qua_han INTEGER NOT NULL DEFAULT 0 CHECK (tu_huy_qua_han IN (0, 1))
+);
+"""
 
 
 SCHEMA = """
@@ -58,27 +86,7 @@ CREATE TABLE IF NOT EXISTS ma_giam_gia (
     da_dung INTEGER NOT NULL DEFAULT 0 CHECK (da_dung >= 0),
     dang_bat INTEGER NOT NULL DEFAULT 1 CHECK (dang_bat IN (0, 1))
 );
-CREATE TABLE IF NOT EXISTS don_hang (
-    ma INTEGER PRIMARY KEY,
-    ma_tra_cuu TEXT NOT NULL UNIQUE,
-    ma_khach INTEGER REFERENCES khach_hang(ma),
-    ho_ten TEXT NOT NULL,
-    dien_thoai TEXT NOT NULL,
-    dia_chi TEXT NOT NULL,
-    ghi_chu TEXT NOT NULL DEFAULT '',
-    phuong_thuc TEXT NOT NULL CHECK (phuong_thuc IN ('cod', 'chuyen_khoan')),
-    da_thanh_toan INTEGER NOT NULL DEFAULT 0 CHECK (da_thanh_toan IN (0, 1)),
-    da_hoan_tien INTEGER NOT NULL DEFAULT 0 CHECK (da_hoan_tien IN (0, 1)),
-    trang_thai TEXT NOT NULL CHECK (trang_thai IN
-        ('cho_xac_nhan', 'dang_chuan_bi', 'dang_giao', 'hoan_thanh', 'da_huy')),
-    tam_tinh INTEGER NOT NULL CHECK (tam_tinh >= 0),
-    giam_gia INTEGER NOT NULL CHECK (giam_gia BETWEEN 0 AND tam_tinh),
-    phi_giao INTEGER NOT NULL CHECK (phi_giao >= 0),
-    tong INTEGER NOT NULL CHECK (tong = tam_tinh - giam_gia + phi_giao),
-    ma_giam_gia TEXT REFERENCES ma_giam_gia(ma),
-    tao_luc TEXT NOT NULL,
-    cap_nhat_luc TEXT NOT NULL
-);
+""" + SCHEMA_DON_HANG + """
 CREATE TABLE IF NOT EXISTS muc_don (
     ma_don INTEGER NOT NULL REFERENCES don_hang(ma),
     ma_sach INTEGER NOT NULL REFERENCES sach(ma),
@@ -143,9 +151,26 @@ class DiChuyenLuocDo:
             "UPDATE sach SET anh_bia = '/bia-ebook/mui-vang.jpg' WHERE anh_bia = '/bia-ebook/mui-vang.png'",
         )),
         (6, ()),
+        (7, (
+            """CREATE TABLE IF NOT EXISTS cai_dat_tu_dong (
+                ma INTEGER PRIMARY KEY CHECK (ma = 1),
+                bat INTEGER NOT NULL DEFAULT 1 CHECK (bat IN (0, 1)),
+                phut_chuan_bi INTEGER NOT NULL DEFAULT 2 CHECK (phut_chuan_bi BETWEEN 1 AND 10080),
+                phut_giao INTEGER NOT NULL DEFAULT 5 CHECK (phut_giao BETWEEN 1 AND 10080),
+                phut_huy_chuyen_khoan INTEGER NOT NULL DEFAULT 30
+                    CHECK (phut_huy_chuyen_khoan BETWEEN 1 AND 10080),
+                lan_chay_cuoi TEXT
+            )""",
+            "INSERT OR IGNORE INTO cai_dat_tu_dong(ma) VALUES (1)",
+            """CREATE TABLE IF NOT EXISTS log_tu_dong (
+                ma INTEGER PRIMARY KEY, ma_tra_cuu TEXT NOT NULL,
+                tu TEXT NOT NULL, den TEXT NOT NULL, luc TEXT NOT NULL
+            )""",
+            "CREATE INDEX IF NOT EXISTS don_theo_trang_thai ON don_hang(trang_thai)",
+        )),
     )
 
-    def chay(self, csdl):
+    def chay(self, csdl, luc):
         for phien_ban, cau_lenh in self.BUOC:
             with csdl.giao_dich() as conn:
                 hien_tai = conn.execute("PRAGMA user_version").fetchone()[0]
@@ -156,6 +181,47 @@ class DiChuyenLuocDo:
                 if phien_ban == 6:
                     self.nap_noi_dung_demo(conn)
                 conn.execute(f"PRAGMA user_version = {phien_ban}")
+        self._di_chuyen_don_hang(csdl, luc)
+
+    @staticmethod
+    def _di_chuyen_don_hang(csdl, luc):
+        with csdl.giao_dich(kiem_khoa_ngoai=False) as conn:
+            if conn.execute("PRAGMA user_version").fetchone()[0] >= 8:
+                return
+            chi_muc = conn.execute(
+                "SELECT sql FROM sqlite_master WHERE tbl_name = 'don_hang' AND type = 'index' AND sql IS NOT NULL"
+            ).fetchall()
+            conn.execute(SCHEMA_DON_HANG.replace("IF NOT EXISTS don_hang", "don_hang_moi", 1))
+            conn.execute(
+                """INSERT INTO don_hang_moi (
+                    ma, ma_tra_cuu, ma_khach, ho_ten, dien_thoai, dia_chi, ghi_chu, phuong_thuc,
+                    da_thanh_toan, da_hoan_tien, trang_thai, tam_tinh, giam_gia, phi_giao, tong,
+                    ma_giam_gia, tao_luc, cap_nhat_luc
+                   )
+                   SELECT ma, ma_tra_cuu, ma_khach, ho_ten, dien_thoai, dia_chi, ghi_chu, phuong_thuc,
+                          da_thanh_toan, da_hoan_tien,
+                          CASE WHEN trang_thai NOT IN ('cho_xac_nhan', 'dang_chuan_bi') THEN trang_thai
+                               WHEN phuong_thuc = 'chuyen_khoan' AND da_thanh_toan = 0 THEN 'cho_thanh_toan'
+                               ELSE 'dang_giao' END,
+                          tam_tinh, giam_gia, phi_giao, tong, ma_giam_gia, tao_luc,
+                          CASE WHEN trang_thai IN ('cho_xac_nhan', 'dang_chuan_bi') THEN ?
+                               ELSE cap_nhat_luc END
+                   FROM don_hang""", (luc.isoformat(),)
+            )
+            # Giữ nguyên tham chiếu tới don_hang từ view và các bảng con khi đổi tên.
+            conn.execute("PRAGMA legacy_alter_table = ON")
+            conn.execute("DROP TABLE don_hang")
+            conn.execute("ALTER TABLE don_hang_moi RENAME TO don_hang")
+            for row in chi_muc:
+                conn.execute(row["sql"])
+            cot = {row["name"] for row in conn.execute("PRAGMA table_info(cai_dat_tu_dong)")}
+            if "phut_chuan_bi" in cot:
+                conn.execute("ALTER TABLE cai_dat_tu_dong DROP COLUMN phut_chuan_bi")
+                conn.execute("""ALTER TABLE cai_dat_tu_dong ADD COLUMN phut_khach_huy INTEGER
+                                NOT NULL DEFAULT 2 CHECK (phut_khach_huy BETWEEN 1 AND 10080)""")
+            if conn.execute("PRAGMA foreign_key_check").fetchone():
+                raise sqlite3.IntegrityError("Khóa ngoại không hợp lệ sau khi di chuyển đơn hàng.")
+            conn.execute("PRAGMA user_version = 8")
 
     @staticmethod
     def nap_noi_dung_demo(conn):
@@ -204,15 +270,17 @@ class CoSoDuLieu:
         finally:
             conn.close()
 
-    def tao_bang(self):
+    def tao_bang(self, luc=None):
         with self.doc() as conn:
             conn.execute("PRAGMA journal_mode = WAL")
             conn.executescript(SCHEMA)
-        DiChuyenLuocDo().chay(self)
+        DiChuyenLuocDo().chay(self, luc if luc is not None else datetime.now())
 
     @contextmanager
-    def giao_dich(self):
+    def giao_dich(self, *, kiem_khoa_ngoai=True):
         with self.doc() as conn:
+            if not kiem_khoa_ngoai:
+                conn.execute("PRAGMA foreign_keys = OFF")
             # Khóa giao dịch ghi trước khi đọc tồn và lượt giảm giá.
             conn.execute("BEGIN IMMEDIATE")
             try:
@@ -737,9 +805,10 @@ class KhoBaoCaoDon:
             ket_qua.append(DongXuatDon(**don))
         return ket_qua
 
-    def dem_cho_xac_nhan(self):
+    def dem_cho_thanh_toan(self):
         return self.conn.execute(
-            "SELECT COUNT(*) FROM don_hang WHERE trang_thai = ?", (TrangThaiDon.CHO_XAC_NHAN,),
+            """SELECT COUNT(*) FROM don_hang
+               WHERE trang_thai = 'cho_thanh_toan' AND da_thanh_toan = 0"""
         ).fetchone()[0]
 
     def doanh_thu(self, tu_ngay=None) -> list[DoanhThuNgay]:
@@ -783,6 +852,7 @@ class KhoDonHang:
             du_lieu[truong] = datetime.fromisoformat(du_lieu[truong])
         for truong in ("da_thanh_toan", "da_hoan_tien"):
             du_lieu[truong] = bool(du_lieu[truong])
+        du_lieu["tu_huy_qua_han"] = bool(du_lieu["tu_huy_qua_han"])
         return DonHang(**du_lieu, muc=muc)
 
     def lay(self, ma):
@@ -816,6 +886,12 @@ class KhoDonHang:
         )
         return self._nhieu_don(rows)
 
+    def dem_cua_khach(self, ma):
+        return dict(self.conn.execute(
+            "SELECT trang_thai, COUNT(*) FROM don_hang WHERE ma_khach = ? GROUP BY trang_thai",
+            (ma,),
+        ).fetchall())
+
     def lay_theo_ma_tra_cuu(self, ma):
         return self._don(self.conn.execute(
             "SELECT * FROM don_hang WHERE ma_tra_cuu = ?", (ma,),
@@ -830,7 +906,7 @@ class KhoDonHang:
 
     def tao_ma_tra_cuu(self):
         for _ in range(10):
-            ma = "".join(choice(ascii_uppercase + digits) for _ in range(8))
+            ma = "".join(choice(KY_TU_MA_TRA_CUU) for _ in range(8))
             if self.lay_theo_ma_tra_cuu(ma) is None:
                 return ma
         raise RuntimeError("Không tạo được mã tra cứu duy nhất.")
@@ -854,20 +930,75 @@ class KhoDonHang:
         )
         return self.lay(ma_don)
 
-    def doi_trang_thai(self, ma, trang_thai, da_hoan_tien, da_thanh_toan, luc):
+    def doi_trang_thai(self, ma, trang_thai, da_hoan_tien, da_thanh_toan, luc, *, tu_huy_qua_han=False):
         self.conn.execute(
             """UPDATE don_hang SET trang_thai = ?, da_hoan_tien = ?, da_thanh_toan = ?,
-               cap_nhat_luc = ? WHERE ma = ?""",
-            (trang_thai, da_hoan_tien, da_thanh_toan, luc.isoformat(), ma),
+               cap_nhat_luc = ?, tu_huy_qua_han = ? WHERE ma = ?""",
+            (trang_thai, da_hoan_tien, da_thanh_toan, luc.isoformat(), tu_huy_qua_han, ma),
         )
         return self.lay(ma)
 
-    def xac_nhan_thanh_toan(self, ma, luc):
+    def xac_nhan_thanh_toan(self, ma, luc, trang_thai):
         self.conn.execute(
-            "UPDATE don_hang SET da_thanh_toan = 1, cap_nhat_luc = ? WHERE ma = ?",
-            (luc.isoformat(), ma),
+            "UPDATE don_hang SET da_thanh_toan = 1, cap_nhat_luc = ?, trang_thai = ? WHERE ma = ?",
+            (luc.isoformat(), trang_thai, ma),
         )
         return self.lay(ma)
+
+class KhoTuDong:
+    def __init__(self, conn):
+        self.conn = conn
+
+    loi_co_so_du_lieu = sqlite3.DatabaseError
+
+    @contextmanager
+    def xu_ly_mot_don(self):
+        self.conn.execute("SAVEPOINT tu_dong_don")
+        try:
+            yield
+        except BaseException:
+            self.conn.execute("ROLLBACK TO tu_dong_don")
+            raise
+        finally:
+            self.conn.execute("RELEASE tu_dong_don")
+
+    def cai_dat(self):
+        row = dict(self.conn.execute("SELECT * FROM cai_dat_tu_dong WHERE ma = 1").fetchone())
+        row.pop("ma")
+        luc = row.pop("lan_chay_cuoi")
+        row["bat"] = bool(row["bat"])
+        return row, datetime.fromisoformat(luc) if luc else None
+
+    def luu(self, cai_dat):
+        self.conn.execute(
+            """UPDATE cai_dat_tu_dong SET bat = :bat, phut_khach_huy = :phut_khach_huy,
+               phut_giao = :phut_giao, phut_huy_chuyen_khoan = :phut_huy_chuyen_khoan WHERE ma = 1""",
+            cai_dat,
+        )
+
+    def don_dang_xu_ly(self):
+        return self.conn.execute(
+            """SELECT ma, ma_tra_cuu, trang_thai, phuong_thuc, da_thanh_toan, tao_luc, cap_nhat_luc
+               FROM don_hang WHERE trang_thai IN ('cho_thanh_toan', 'dang_giao')
+               ORDER BY ma"""
+        ).fetchall()
+
+    def ghi_chuyen(self, don, den, luc):
+        self.conn.execute(
+            "INSERT INTO log_tu_dong (ma_tra_cuu, tu, den, luc) VALUES (?, ?, ?, ?)",
+            (don.ma_tra_cuu, don.trang_thai, den, luc.isoformat()),
+        )
+
+    def ket_thuc(self, luc):
+        self.conn.execute("UPDATE cai_dat_tu_dong SET lan_chay_cuoi = ? WHERE ma = 1", (luc.isoformat(),))
+        self.conn.execute("DELETE FROM log_tu_dong WHERE ma < (SELECT min(ma) FROM "
+                          "(SELECT ma FROM log_tu_dong ORDER BY ma DESC LIMIT 10))")
+
+    def gan_day(self):
+        return [dict(row) | {"luc": datetime.fromisoformat(row["luc"])} for row in self.conn.execute(
+            "SELECT ma_tra_cuu, tu, den, luc FROM log_tu_dong ORDER BY ma DESC LIMIT 10"
+        )]
+
 
 class KhoDuLieuMau:
     def __init__(self, conn):

@@ -5,37 +5,44 @@
 
 {% block noi_dung %}
 {% set tt_val = don.trang_thai.value %}
-{% set thu_tu_tt = {'cho_xac_nhan': 1, 'dang_chuan_bi': 2, 'dang_giao': 3, 'hoan_thanh': 4} %}
+{% set thu_tu_tt = {'cho_thanh_toan': 1, 'dang_giao': 2, 'hoan_thanh': 3} %}
 {% set buoc_hien_tai = thu_tu_tt.get(tt_val, 0) %}
+{% set giay_huy = huy_con_lai_giay if (huy_con_lai_giay is defined and huy_con_lai_giay is not none) else None %}
 
 <div class="khung trang-con">
   <nav class="duong-dan" aria-label="Đường dẫn">
     <a href="/">Trang chủ</a>
     <span class="duong-dan__ngan" aria-hidden="true">/</span>
-    {% if khach %}
-      <a href="/tai-khoan">Đơn của tôi</a>
+    {% if lien_ket_vang_lai is defined %}
+      <a href="/sach">Sách</a>
     {% else %}
-      <a href="/tra-cuu">Tra cứu đơn</a>
+      <a href="/tai-khoan/don-hang">Đơn hàng</a>
     {% endif %}
     <span class="duong-dan__ngan" aria-hidden="true">/</span>
     <span class="duong-dan__hien-tai">#{{ don.ma_tra_cuu }}</span>
   </nav>
 
-  {# Khối mã tra cứu nổi bật #}
-  <section class="banner-ma-don" aria-label="Mã tra cứu đơn hàng">
+  {# Khối mã đơn hàng nổi bật #}
+  {% if lien_ket_vang_lai is defined %}
+    <div class="thong-bao" style="margin-bottom: 18px;">
+      <div>
+        <strong>Lưu liên kết để theo dõi đơn</strong>
+        <p>Bạn có thể mở lại đơn bằng liên kết này. Chỉ chia sẻ với người bạn tin cậy.</p>
+        <button type="button" class="nut nut--phu" data-sao-chep="{{ lien_ket_vang_lai }}">Sao chép liên kết</button>
+      </div>
+    </div>
+  {% endif %}
+  <section class="banner-ma-don" aria-label="Mã đơn hàng">
     <div>
       <h1 class="don-hang__tieu-de">Đơn hàng #{{ don.ma_tra_cuu }}</h1>
       <div class="don-hang__thoi-gian">
         Đặt lúc {{ don.tao_luc | ngay }}
       </div>
       <div class="ma-tra-cuu-hop">
-        <span style="font-size: 0.83rem; color: var(--chu-phu);">Mã tra cứu:</span>
+        <span style="font-size: 0.83rem; color: var(--chu-phu);">Mã đơn:</span>
         <span class="ma-tra-cuu-hop__ma">{{ don.ma_tra_cuu }}</span>
-        <button type="button" class="nut-sao-chep" data-sao-chep="{{ don.ma_tra_cuu }}" aria-label="Sao chép mã tra cứu {{ don.ma_tra_cuu }}">Sao chép</button>
+        <button type="button" class="nut-sao-chep" data-sao-chep="{{ don.ma_tra_cuu }}" aria-label="Sao chép mã đơn {{ don.ma_tra_cuu }}">Sao chép</button>
       </div>
-      <p style="margin: 8px 0 0; font-size: 0.85rem; color: var(--chu-phu);">
-        Lưu lại mã này để kiểm tra tiến độ đơn hàng bất cứ lúc nào tại mục <a href="/tra-cuu" style="color: var(--nhan); font-weight: 700;">Tra cứu đơn</a>.
-      </p>
     </div>
 
     <div class="cum-nhan-don">
@@ -81,16 +88,17 @@
     </div>
   {% else %}
     {% set cac_buoc = [
-      (1, 'Chờ xác nhận'),
-      (2, 'Đang chuẩn bị'),
-      (3, 'Đang giao hàng'),
-      (4, 'Hoàn thành')
+      (1, 'Chờ thanh toán' if tt_val == 'cho_thanh_toan' else 'Đã đặt'),
+      (2, 'Đang giao'),
+      (3, 'Hoàn thành')
     ] %}
     <ol class="tien-trinh-don" style="list-style: none; padding: 0; margin: 0 0 22px;" aria-label="Tiến độ đơn hàng">
       {% for so_b, ten_b in cac_buoc %}
-        {% set lop_b = 'buoc-don--qua' if buoc_hien_tai > so_b else ('buoc-don--hien-tai' if buoc_hien_tai == so_b else '') %}
+        {% set da_qua = buoc_hien_tai > so_b or (buoc_hien_tai == 3 and so_b == 3) %}
+        {% set dang_o = buoc_hien_tai == so_b and buoc_hien_tai != 3 %}
+        {% set lop_b = 'buoc-don--qua' if da_qua else ('buoc-don--hien-tai' if dang_o else '') %}
         <li class="buoc-don {{ lop_b }}"{% if buoc_hien_tai == so_b %} aria-current="step"{% endif %}>
-          <span class="buoc-don__so"><span>{{ '✓' if (buoc_hien_tai > so_b or (buoc_hien_tai == 4 and so_b == 4)) else so_b }}</span></span>
+          <span class="buoc-don__so"><span>{{ '✓' if da_qua else so_b }}</span></span>
           <span class="buoc-don__ten">{{ ten_b }}</span>
         </li>
       {% endfor %}
@@ -142,7 +150,7 @@
           </div>
         </div>
         <p style="margin: 10px 0 0; font-size: 0.84rem; color: var(--chu-phu);">
-          Nhà sách sẽ xác nhận ngay sau khi nhận được tiền và tiến hành đóng gói giao hàng.
+          Nhà sách sẽ xác nhận ngay sau khi nhận được tiền và chuyển đơn sang trạng thái Đang giao.
         </p>
       </div>
     </section>
@@ -234,21 +242,37 @@
       </div>
 
       {% if co_the_huy %}
-        <div class="hop-huy-don-khach">
+        <div class="hop-huy-don-khach"{% if giay_huy is not none and giay_huy > 0 %} data-huy-dem-nguoc="{{ giay_huy }}"{% endif %}>
           <h3 class="hop-huy-don-khach__tieu-de">Hủy đơn hàng</h3>
+          {% if giay_huy is not none and giay_huy > 0 %}
+            {% set phut_cl = giay_huy // 60 %}
+            {% set giay_cl = giay_huy % 60 %}
+            <p class="hop-huy-don-khach__dem-nguoc" data-huy-dong-dem>
+              Bạn có thể hủy trong <strong data-huy-thoi-gian>{{ phut_cl }}:{{ '%02d' | format(giay_cl) }}</strong>
+            </p>
+          {% endif %}
           <p class="hop-huy-don-khach__mo-ta">
-            Đơn chưa thanh toán và chưa giao có thể tự hủy. Sách và lượt mã giảm giá sẽ được hoàn lại.
+            {% if giay_huy is not none and giay_huy > 0 %}
+              Đơn trả khi nhận hàng chỉ tự hủy được trong ít phút đầu sau khi đặt. Sách và lượt mã giảm giá sẽ được hoàn lại.
+            {% else %}
+              Đơn chờ thanh toán chưa trả tiền có thể tự hủy. Sách và lượt mã giảm giá sẽ được hoàn lại.
+            {% endif %}
           </p>
-          <form method="post" action="/don/{{ don.ma_tra_cuu }}/huy">
+          <form method="post" action="{{ duong_huy if duong_huy is defined else '/don/' ~ don.ma_tra_cuu ~ '/huy' }}" data-huy-form>
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <label class="hop-kiem-ql" style="margin-bottom: 12px; background: #ffffff;">
               <input type="checkbox" name="xac_nhan" value="1" required>
               <span>Tôi muốn hủy đơn này</span>
             </label>
-            <button type="submit" class="nut nut--phu nut--rong" style="color: var(--loi); border-color: var(--loi-vien);">
+            <button type="submit" class="nut nut--phu nut--rong" style="color: var(--loi); border-color: var(--loi-vien);" data-huy-nut>
               Hủy đơn hàng này
             </button>
           </form>
+          {% if giay_huy is not none and giay_huy > 0 %}
+            <p class="hop-huy-don-khach__het-han" data-huy-het-han hidden>
+              Đã hết thời gian tự hủy đơn hàng.
+            </p>
+          {% endif %}
         </div>
       {% endif %}
     </aside>

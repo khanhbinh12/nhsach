@@ -3,29 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tra cứu đơn hàng — Nhà Sách Tri Thức</title>
+  <title>Đơn hàng của tôi — Nhà Sách Tri Thức</title>
   <link rel="stylesheet" href="../static/css/giao_dien.css">
   
 </head>
 <body data-csrf="xem-truoc-csrf-token">
-  <a class="bo-qua-noi-dung" href="#noi-dung-chinh">Bỏ qua đến nội dung chính</a>
   
-  <div class="dai-tien-ich">
-    <div class="khung dai-tien-ich__noi">
-      <div class="dai-tien-ich__tin">
-        <span>Miễn phí giao hàng cho đơn từ 300.000 đ</span>
-        <span class="dai-tien-ich__cham dai-tien-ich__cham-an">•</span>
-        <span class="dai-tien-ich__cham-an">Thanh toán khi nhận hàng hoặc mã QR tiện lợi</span>
-      </div>
-      <div class="dai-tien-ich__link">
-        <a href="/tra-cuu" class="dai-tien-ich__tra-cuu">Tra cứu đơn</a>
-        <a href="/sach" class="dai-tien-ich__link-an">Tất cả sách</a>
-        
-          <a href="/quan-ly/dang-nhap" class="dai-tien-ich__link-an">Quản lý</a>
-        
-      </div>
-    </div>
-  </div>
+  
+  <a class="bo-qua-noi-dung" href="#noi-dung-chinh">Bỏ qua đến nội dung chính</a>
 
   
   <div class="dau-trang">
@@ -45,26 +30,53 @@
         </a>
 
         <div class="hanh-dong-dau">
-          <a href="/gio" class="nut-gio" aria-label="Giỏ hàng hiện có 2 sản phẩm">
+          <a href="/gio" class="nut-gio" aria-label="Giỏ hàng hiện có 0 sản phẩm">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M6 8h12l-1.1 11.2a1.8 1.8 0 0 1-1.8 1.6H8.9a1.8 1.8 0 0 1-1.8-1.6L6 8Z"/>
               <path d="M9 8V6a3 3 0 0 1 6 0v2"/>
             </svg>
             <span class="nut-gio__chu">Giỏ hàng</span>
-            <span class="nut-gio__dem">2</span>
+            <span class="nut-gio__dem nut-gio__dem--rong">0</span>
           </a>
 
           <div class="tai-khoan-cum">
             
-              <a href="/dang-nhap" class="nut nut--phu nut--nho tai-khoan-cum__desktop">Đăng nhập</a>
-              <a href="/dang-ky" class="nut nut--chinh nut--nho tai-khoan-cum__desktop">Đăng ký</a>
-              <a href="/dang-nhap" class="nut nut--phu nut--nho tai-khoan-cum__mobile" aria-label="Tài khoản">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="8" r="4"/>
-                  <path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>
-                </svg>
-                <span>Tài khoản</span>
-              </a>
+              
+              
+              <details class="menu-tk">
+                <summary class="tai-khoan-the menu-tk__nut tai-khoan-the--chon"
+                         aria-label="Tài khoản Nguyễn Minh Anh, 3 đơn đang xử lý">
+                  <span class="menu-tk__avt-boc" aria-hidden="true">
+                    <span class="tai-khoan-the__avt">N</span>
+                    
+                      <span class="menu-tk__cham"></span>
+                    
+                  </span>
+                  <span class="tai-khoan-the__ten">Nguyễn Minh Anh</span>
+                  <svg class="menu-tk__mui-ten" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"/>
+                  </svg>
+                </summary>
+                <div class="menu-tk__bang">
+                  <a href="/tai-khoan"
+                     class="menu-tk__muc"
+                     >
+                    Tài khoản của tôi
+                  </a>
+                  <a href="/tai-khoan/don-hang"
+                     class="menu-tk__muc menu-tk__muc--chon"
+                     aria-current="page">
+                    <span>Đơn mua</span>
+                    
+                      <span class="menu-tk__dem">3</span>
+                    
+                  </a>
+                  <form class="menu-tk__form" method="post" action="/dang-xuat">
+                    <input type="hidden" name="csrf" value="xem-truoc-csrf-token">
+                    <button type="submit" class="menu-tk__muc menu-tk__muc--thoat">Đăng xuất</button>
+                  </form>
+                </div>
+              </details>
             
           </div>
         </div>
@@ -93,8 +105,6 @@
     <nav class="thanh-danh-muc" aria-label="Thể loại sách">
       <div class="khung thanh-danh-muc__cuon" data-cuon-ngang>
         <ul class="menu-danh-muc">
-          
-          
           
           <li class="menu-danh-muc__muc">
             <a href="/sach" class="menu-danh-muc__link menu-danh-muc__link--tat-ca">
@@ -182,66 +192,97 @@
 
 
 
+
+
+
+
 <div class="khung trang-con">
-  <div class="khung-giua">
-    <section class="the-xac-thuc" aria-labelledby="tieu-de-tra-cuu">
-      <div class="the-xac-thuc__dau">
-        <div class="the-xac-thuc__icon" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="7.5"/>
-            <path d="m20 20-3.8-3.8"/>
-          </svg>
-        </div>
-        <h1 id="tieu-de-tra-cuu" class="tieu-de-trang" style="font-size: 1.55rem;">Tra cứu đơn hàng</h1>
-        <p class="phu-de-trang">Nhập mã tra cứu 8 ký tự và số điện thoại đặt hàng để xác minh quyền xem đơn.</p>
-      </div>
+  <nav class="duong-dan" aria-label="Đường dẫn">
+    <a href="/">Trang chủ</a>
+    <span class="duong-dan__ngan" aria-hidden="true">/</span>
+    <span class="duong-dan__hien-tai">Đơn hàng của tôi</span>
+  </nav>
 
-      
-        <div class="thong-bao thong-bao--thong-tin" role="status" style="margin-bottom: 18px;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-            <circle cx="12" cy="12" r="9"/>
-            <path d="M12 11v5M12 8h.01"/>
-          </svg>
-          <span>Để bảo vệ thông tin đơn hàng <strong>#K8M2P9Q4</strong>, hãy nhập số điện thoại đã dùng khi đặt đơn để xác minh quyền xem.</span>
-        </div>
-      
-
-      
-
-      <form method="post" action="/tra-cuu">
-        <input type="hidden" name="csrf" value="xem-truoc-csrf-token">
-
-        <div class="truong">
-          <label class="truong__nhan" for="ma-tra-cuu">Mã tra cứu đơn hàng <span class="truong__bat-buoc">*</span></label>
-          <input id="ma-tra-cuu" class="o-nhap" type="text" name="ma" required
-                 value="K8M2P9Q4"
-                 placeholder="Ví dụ: K8M2P9Q4"
-                 
-                 style="text-transform: uppercase; font-family: Consolas, 'Courier New', monospace; font-weight: 700; letter-spacing: 0.08em;">
-          
-            <span class="truong__goi-y">Không phân biệt chữ hoa hay chữ thường.</span>
-          
-        </div>
-
-        <div class="truong" style="margin-bottom: 20px;">
-          <label class="truong__nhan" for="tra-cuu-dt">Số điện thoại nhận hàng <span class="truong__bat-buoc">*</span></label>
-          <input id="tra-cuu-dt" class="o-nhap" type="tel" name="dien_thoai" required autocomplete="tel" inputmode="tel"
-                 value=""
-                 placeholder="Nhập số điện thoại bạn đã dùng khi đặt đơn"
-                 >
-          
-        </div>
-
-        <button type="submit" class="nut nut--chinh nut--lon nut--rong">Tra cứu đơn hàng</button>
-      </form>
-
-      <div class="the-xac-thuc__chan">
-        
-          Đã có tài khoản? <a href="/dang-nhap">Đăng nhập</a> để xem toàn bộ lịch sử mua sách.
-        
-      </div>
-    </section>
+  <div class="dau-muc dau-muc-don-khach">
+    <div>
+      <h1 class="tieu-de-trang">Đơn hàng của tôi</h1>
+      <p class="phu-de-trang">Theo dõi tiến độ giao hàng, xem mã QR chuyển khoản hoặc hủy đơn trong thời gian cho phép.</p>
+    </div>
+    <div class="dau-muc-don-khach__link">
+      <a href="/tai-khoan" class="nut nut--phu nut--nho">Thông tin tài khoản</a>
+      <a href="/sach" class="nut nut--vien-nhan nut--nho">Mua thêm sách &rarr;</a>
+    </div>
   </div>
+
+  <nav class="tab-don" aria-label="Lọc đơn hàng theo trạng thái">
+    <ul class="tab-don__ds">
+      
+        
+        <li class="tab-don__muc-boc">
+          <a href="/tai-khoan/don-hang"
+             class="tab-don__muc"
+             >
+            <span>Tất cả</span>
+            <span class="tab-don__dem">4</span>
+          </a>
+        </li>
+      
+        
+        <li class="tab-don__muc-boc">
+          <a href="/tai-khoan/don-hang?loc=cho_thanh_toan"
+             class="tab-don__muc"
+             >
+            <span>Chờ thanh toán</span>
+            <span class="tab-don__dem">1</span>
+          </a>
+        </li>
+      
+        
+        <li class="tab-don__muc-boc">
+          <a href="/tai-khoan/don-hang?loc=dang_giao"
+             class="tab-don__muc"
+             >
+            <span>Đang giao</span>
+            <span class="tab-don__dem">2</span>
+          </a>
+        </li>
+      
+        
+        <li class="tab-don__muc-boc">
+          <a href="/tai-khoan/don-hang?loc=hoan_thanh"
+             class="tab-don__muc"
+             >
+            <span>Hoàn thành</span>
+            <span class="tab-don__dem">1</span>
+          </a>
+        </li>
+      
+        
+        <li class="tab-don__muc-boc">
+          <a href="/tai-khoan/don-hang?loc=da_huy"
+             class="tab-don__muc tab-don__muc--chon"
+             aria-current="page">
+            <span>Đã hủy</span>
+            <span class="tab-don__dem">0</span>
+          </a>
+        </li>
+      
+    </ul>
+  </nav>
+
+  
+    
+    <div class="trang-thai-trong trang-thai-trong--don">
+      <h2 class="trang-thai-trong__tieu-de">Không có đơn hàng nào đã hủy</h2>
+      <p class="trang-thai-trong__mo-ta trang-thai-trong--don__mo-ta">Bạn chưa có đơn hàng nào bị hủy trong lịch sử mua sắm.</p>
+      <div class="trang-thai-trong--don__nut">
+        
+          <a href="/tai-khoan/don-hang" class="nut nut--chinh">Xem tất cả đơn hàng (4)</a>
+          <a href="/sach" class="nut nut--phu">Khám phá kho sách</a>
+        
+      </div>
+    </div>
+  
 </div>
 
   </main>
@@ -264,7 +305,7 @@
           </span>
         </a>
         <p class="chan-trang__gioi-thieu">
-          Tuyển chọn sách bản quyền đa dạng thể loại từ văn học, kinh tế, kỹ năng đến thiếu nhi. Đặt nhanh không cần tài khoản, giao tận tay toàn quốc.
+          Tuyển chọn sách bản quyền đa dạng thể loại từ văn học, kinh tế, kỹ năng đến thiếu nhi. Đặt sách dễ dàng, theo dõi đơn trong tài khoản và giao tận tay toàn quốc.
         </p>
       </div>
 
@@ -294,9 +335,9 @@
           <li><a href="/sach?sap_xep=ban_chay">Sách bán chạy nhất</a></li>
           <li><a href="/sach?giam_gia=1&sap_xep=giam_sau">Sách đang ưu đãi</a></li>
           <li><a href="/gio">Giỏ hàng của bạn</a></li>
-          <li><a href="/tra-cuu">Tra cứu đơn hàng</a></li>
+          <li><a href="/tai-khoan/don-hang">Đơn hàng của tôi</a></li>
           
-            <li><a href="/dang-nhap">Đăng nhập / Theo dõi đơn</a></li>
+            <li><a href="/tai-khoan">Tài khoản của tôi</a></li>
           
           
             <li><a href="/quan-ly/dang-nhap">Quản lý nhà sách</a></li>

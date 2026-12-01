@@ -15,7 +15,7 @@ from tools.nhap_review import doc_tep
 from tools.trich_ebook import EbookEpub
 
 
-class TestSachEbookVaReview(unittest.TestCase):
+class TestSachEbookReview(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -58,7 +58,7 @@ class TestSachEbookVaReview(unittest.TestCase):
         self.assertIsNone(self.shop.chi_tiet_sach(self.sach.ma)["bai_review"])
 
     def test_sach_ebook_van_can_mua_truoc_khi_danh_gia(self):
-        khach = self.shop.dang_ky("An", "an@example.invalid", "0901234567", "kiem-thu", "kiem-thu")
+        khach = self.shop.dang_ky("An", "an@example.invalid", "0901234567", "kiem-thu", "kiem-thu", dia_chi="123 Duong Le Loi")
         with self.assertRaises(LoiNghiepVu):
             self.shop.luu_danh_gia(self.sach.ma, khach.ma, 5, "Thử")
         self.shop.dat_hang(
@@ -74,7 +74,7 @@ class TestSachEbookVaReview(unittest.TestCase):
             self.assertTrue(anh.mimetype.startswith("image/"))
         self.assertEqual(self.c.get("/bia-ebook/ebook_trich.json").status_code, 404)
         du_lieu = json.loads(SACH_MAU.read_text(encoding="utf8"))
-        du_lieu["sach"] = [sach for sach in du_lieu["sach"] if not sach.get("ebook_mau")]
+        du_lieu["sach"] = [sach for sach in du_lieu["sach"] if not sach.get("ebook_mau") and not sach.get("dot")]
         du_lieu["danh_muc"] = du_lieu["danh_muc"][:8]
         cu = self.tmp / "cu.json"
         cu.write_text(json.dumps(du_lieu), encoding="utf8")
@@ -84,7 +84,7 @@ class TestSachEbookVaReview(unittest.TestCase):
         self.assertTrue(nap_mau(csdl, SACH_MAU))
         self.assertFalse(nap_mau(csdl, SACH_MAU))
         ql = app.extensions["nha_sach_quan_ly"]
-        self.assertEqual(ql.danh_sach_sach()["ket_qua"].tong, 50)
+        self.assertEqual(ql.danh_sach_sach()["ket_qua"].tong, 82)
         self.assertEqual(ql.danh_sach_don(None, 1)["ket_qua"].tong, 18)
 
     def test_review_quan_ly_hien_sach_va_loi_form(self):

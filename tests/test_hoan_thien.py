@@ -27,6 +27,8 @@ class TestHoanThien(unittest.TestCase):
         return self.c.post(url, data={"csrf": "kiem-viec-06", **data})
 
     def test_ap_bo_ma_giu_form_va_khong_tao_don(self):
+        with self.c.session_transaction() as ss:
+            ss["ma_khach"] = 1
         self.post("/gio/them", ma=1, so_luong=2)
         form = dict(ho_ten="Khach Thu", dien_thoai="0901234567", dia_chi="Hue",
                     ghi_chu="Giao buoi sang", phuong_thuc="chuyen_khoan")
@@ -74,11 +76,11 @@ class TestHoanThien(unittest.TestCase):
 
     def test_review_mau_va_hero_demo(self):
         with self.shop.csdl.doc() as conn:
-            self.assertEqual(conn.execute("SELECT COUNT(*) FROM bai_review").fetchone()[0], 20)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM bai_review").fetchone()[0], 52)
             self.assertEqual(conn.execute(
                 """SELECT COUNT(*),COUNT(DISTINCT s.ma_danh_muc)
                    FROM bai_review r JOIN sach s ON s.ma=r.ma_sach WHERE r.trang_thai='da_duyet'"""
-            ).fetchone()[:], (6, 6))
+            ).fetchone()[:], (38, 11))
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM sach WHERE trim(mo_ta)=''").fetchone()[0], 0)
             self.assertIsNotNone(conn.execute("SELECT 1 FROM sach WHERE tac_gia='Hans Christian Andersen'").fetchone())
         home = self.shop.trang_chu()
@@ -96,8 +98,8 @@ class TestHoanThien(unittest.TestCase):
         for _ in range(2):
             self.shop.csdl.tao_bang()
         with self.shop.csdl.doc() as conn:
-            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 6)
-            self.assertEqual(conn.execute("SELECT COUNT(*) FROM bai_review").fetchone()[0], 20)
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 8)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM bai_review").fetchone()[0], 52)
             self.assertEqual(conn.execute("SELECT noi_dung FROM bai_review WHERE ma_sach=31").fetchone()[0],
                              "Ban da bien tap")
             self.assertTrue(conn.execute("SELECT mo_ta FROM sach WHERE tieu_de='Chất Michelle'").fetchone()[0])

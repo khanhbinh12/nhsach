@@ -62,6 +62,7 @@ class TestQuanLy(unittest.TestCase):
     def test_khach_chi_danh_gia_khi_da_mua(self):
         form = dict(ho_ten="An", email="an@example.invalid", dien_thoai="0901234567",
                     mat_khau="mat-khau-thu", mat_khau_lai="mat-khau-thu")
+        form["dia_chi"] = "123 Duong Le Loi"
         self.assertEqual(self.post(self.khach, "/dang-ky", form).location, "/tai-khoan")
         with self.khach.session_transaction() as phien:
             ma = phien["ma_khach"]

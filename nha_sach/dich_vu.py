@@ -1,16 +1,19 @@
 """Dịch vụ mua hàng và quản lý trạng thái đơn."""
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from collections import Counter
 from hmac import compare_digest
+import logging
+from math import ceil
 import re
+from threading import Lock
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .dong_ho import DongHo
 from .kho import (
     CoSoDuLieu, KhoBaoCaoDon, KhoDanhGia, KhoDanhMuc, KhoDonHang,
-    KhoKhamPha, KhoKhachHang, KhoMaGiamGia, KhoReview, KhoSach, KhoThaoTacSach,
+    KhoKhamPha, KhoKhachHang, KhoMaGiamGia, KhoReview, KhoSach, KhoThaoTacSach, KhoTuDong,
 )
 from .loi import HetHang, KhongTimThay, LoiNghiepVu, LoiTruong
 from .mo_hinh import ChinhSachGiaoHang, MucDon, PhuongThuc, SoDienThoai, TrangThaiDon, TrangThaiReview, chinh_sach_thanh_toan, quy_tac_giam_gia
@@ -176,13 +179,16 @@ class DichVuTaiKhoan(DichVu):
         with self.csdl.doc() as conn:
             return KhoKhachHang(conn).lay(ma)
 
-    def dang_ky(self, ho_ten, email, dien_thoai, mat_khau, mat_khau_lai):
+    def dang_ky(self, ho_ten, email, dien_thoai, mat_khau, mat_khau_lai, *, dia_chi):
         ho_ten, email = ho_ten.strip(), email.strip().lower()
         if not ho_ten:
             raise LoiTruong(ho_ten="Hãy nhập họ tên.")
         if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
             raise LoiTruong(email="Hãy nhập địa chỉ email hợp lệ.")
         dien_thoai = dien_thoai_hop_le(dien_thoai)
+        dia_chi = dia_chi.strip()
+        if len(dia_chi) < 10:
+            raise LoiTruong(dia_chi="Địa chỉ giao hàng phải có ít nhất 10 ký tự.")
         if not 8 <= len(mat_khau) <= 256:
             raise LoiTruong(mat_khau="Mật khẩu phải dài từ 8 đến 256 ký tự.")
         if mat_khau != mat_khau_lai:
@@ -192,7 +198,7 @@ class DichVuTaiKhoan(DichVu):
             kho = KhoKhachHang(conn)
             if kho.theo_email(email):
                 raise LoiTruong(email="Email đã được đăng ký.")
-            return kho.them(ho_ten, email, dien_thoai, mat_khau_bam, self.dong_ho.bay_gio())
+            return kho.them(ho_ten, email, dien_thoai, mat_khau_bam, self.dong_ho.bay_gio(), dia_chi=dia_chi)
 
     def dang_nhap(self, email, mat_khau):
         if len(mat_khau) > 256:
@@ -220,6 +226,34 @@ class DichVuTaiKhoan(DichVu):
     def don_cua_khach(self, ma):
         with self.csdl.doc() as conn:
             return KhoDonHang(conn).cua_khach(ma)
+
+    CAC_TAB_DON = {
+        "cho_thanh_toan": (TrangThaiDon.CHO_THANH_TOAN,),
+        "dang_giao": (TrangThaiDon.DANG_GIAO,),
+        "hoan_thanh": (TrangThaiDon.HOAN_THANH,),
+        "da_huy": (TrangThaiDon.DA_HUY,),
+    }
+
+    def dem_don_cua_khach(self, ma):
+        with self.csdl.doc() as conn:
+            return KhoDonHang(conn).dem_cua_khach(ma)
+
+    def so_don_dang_xu_ly(self, ma):
+        dem = self.dem_don_cua_khach(ma)
+        return sum(dem.get(tt, 0) for tt in (*self.CAC_TAB_DON["cho_thanh_toan"], *self.CAC_TAB_DON["dang_giao"]))
+
+    def loc_don_cua_khach(self, ma, loc):
+        if loc not in self.CAC_TAB_DON:
+            loc = ""
+        don = self.don_cua_khach(ma)
+        dem_trang_thai = Counter(d.trang_thai for d in don)
+        dem = {"": len(don), **{
+            tab: sum(dem_trang_thai[tt] for tt in cac_trang_thai)
+            for tab, cac_trang_thai in self.CAC_TAB_DON.items()
+        }}
+        if loc:
+            don = [d for d in don if d.trang_thai in self.CAC_TAB_DON[loc]]
+        return dict(don=don, loc=loc, dem=dem)
 
 
 class DichVuDanhGia(DichVu):
@@ -280,13 +314,17 @@ class DichVuDatHang(DichVu):
         with self.csdl.doc() as conn:
             return self._tinh_gio(conn, gio, ma_giam_gia)
 
-    def dat_hang(self, gio, thong_tin, ma_thao_tac, ma_giam_gia=None, ma_khach=None):
+    def dat_hang(self, gio, thong_tin, ma_thao_tac, ma_giam_gia=None, ma_khach=None, *, vang_lai=False):
+        if ma_khach is None and not vang_lai:
+            raise LoiNghiepVu("Hãy đăng nhập để đặt hàng.")
         if not re.fullmatch(r"[\w-]{22,128}", ma_thao_tac or "", flags=re.ASCII):
             raise LoiNghiepVu("Hãy mở lại trang đặt hàng.")
         with self.csdl.giao_dich() as conn:
             kho_don = KhoDonHang(conn)
             don_cu = kho_don.lay_theo_thao_tac(ma_thao_tac)
             if don_cu:
+                if don_cu.ma_khach != ma_khach:
+                    raise LoiNghiepVu('Hãy mở lại trang đặt hàng.')
                 return don_cu
             if not gio:
                 raise LoiNghiepVu("Giỏ hàng đang trống.")
@@ -315,7 +353,9 @@ class DichVuDatHang(DichVu):
                 ma_tra_cuu=ma_tra_cuu, ma_khach=ma_khach, ho_ten=ho_ten,
                 dien_thoai=dien_thoai, dia_chi=dia_chi,
                 ghi_chu=thong_tin.get("ghi_chu", "").strip(), phuong_thuc=phuong_thuc,
-                trang_thai=TrangThaiDon.CHO_XAC_NHAN, tam_tinh=xem.tam_tinh,
+                trang_thai=(TrangThaiDon.DANG_GIAO if chinh_sach_thanh_toan(phuong_thuc).duoc_giao(False)
+                            else TrangThaiDon.CHO_THANH_TOAN),
+                tam_tinh=xem.tam_tinh,
                 giam_gia=xem.giam_gia, phi_giao=xem.phi_giao, tong=xem.tong,
                 ma_giam_gia=ma, tao_luc=luc.isoformat(), cap_nhat_luc=luc.isoformat(),
             )
@@ -345,23 +385,134 @@ class DichVuDatHang(DichVu):
 
 
 class DichVuDonHang(DichVu):
+    def __init__(self, csdl, dong_ho=None):
+        super().__init__(csdl, dong_ho)
+        self._khoa_kiem_tu_dong = Lock()
+        self._lan_kiem_tu_dong = None
+
     def doi_trang_thai(self, ma, trang_thai, *, da_hoan_tien=False, khach_huy=False):
         with self.csdl.giao_dich() as conn:
             kho_don = KhoDonHang(conn)
             don = kho_don.lay(ma)
             if don is None:
                 raise KhongTimThay("Không tìm thấy đơn hàng.")
-            moi = don.chuyen_sang(trang_thai, da_hoan_tien=da_hoan_tien, khach_huy=khach_huy)
-            if moi.trang_thai == TrangThaiDon.DA_HUY:
-                kho_sach = KhoSach(conn)
-                for item in don.muc:
-                    if not kho_sach.doi_ton(item.ma_sach, item.so_luong):
-                        raise LoiNghiepVu("Không trả lại được tồn kho.")
-                if don.ma_giam_gia and not KhoMaGiamGia(conn).doi_luot(don.ma_giam_gia, -1):
-                    raise LoiNghiepVu("Không trả lại được lượt mã giảm giá.")
-            return kho_don.doi_trang_thai(
-                ma, moi.trang_thai, moi.da_hoan_tien, moi.da_thanh_toan, self.dong_ho.bay_gio(),
+            luc = self.dong_ho.bay_gio()
+            if khach_huy:
+                cai_dat, _ = KhoTuDong(conn).cai_dat()
+                if trang_thai != TrangThaiDon.DA_HUY or not don.khach_co_the_huy(
+                    luc=luc, phut_khach_huy=cai_dat["phut_khach_huy"],
+                ):
+                    raise LoiNghiepVu("Đơn hàng này không thể tự hủy.")
+            return self._doi_trang_thai(conn, don, trang_thai, luc, da_hoan_tien=da_hoan_tien)
+
+    def quyen_huy_cua_khach(self, don):
+        luc = self.dong_ho.bay_gio()
+        with self.csdl.doc() as conn:
+            cai_dat, _ = KhoTuDong(conn).cai_dat()
+        phut = cai_dat["phut_khach_huy"]
+        con_lai = don.huy_con_lai(luc, phut)
+        return dict(
+            co_the_huy=don.khach_co_the_huy(luc=luc, phut_khach_huy=phut),
+            huy_con_lai_giay=ceil(con_lai.total_seconds()) if con_lai else None,
+        )
+
+    @staticmethod
+    def _doi_trang_thai(conn, don, trang_thai, luc, *, da_hoan_tien=False, tu_huy_qua_han=False):
+        moi = don.chuyen_sang(trang_thai, da_hoan_tien=da_hoan_tien)
+        if moi.trang_thai == TrangThaiDon.DA_HUY:
+            kho_sach = KhoSach(conn)
+            for item in don.muc:
+                if not kho_sach.doi_ton(item.ma_sach, item.so_luong):
+                    raise LoiNghiepVu("Không trả lại được tồn kho.")
+            if don.ma_giam_gia and not KhoMaGiamGia(conn).doi_luot(don.ma_giam_gia, -1):
+                raise LoiNghiepVu("Không trả lại được lượt mã giảm giá.")
+        return KhoDonHang(conn).doi_trang_thai(
+            don.ma, moi.trang_thai, moi.da_hoan_tien, moi.da_thanh_toan, luc, tu_huy_qua_han=tu_huy_qua_han,
+        )
+
+    @staticmethod
+    def _buoc_tu_dong(row, cai_dat, luc):
+        tt = TrangThaiDon(row["trang_thai"])
+        if tt == TrangThaiDon.CHO_THANH_TOAN and not row["da_thanh_toan"]:
+            if luc - datetime.fromisoformat(row["tao_luc"]) >= timedelta(minutes=cai_dat["phut_huy_chuyen_khoan"]):
+                return TrangThaiDon.DA_HUY
+        if tt == TrangThaiDon.DANG_GIAO:
+            phut_giao = max(cai_dat["phut_giao"], cai_dat["phut_khach_huy"])
+            if luc - datetime.fromisoformat(row["cap_nhat_luc"]) >= timedelta(minutes=phut_giao):
+                return TrangThaiDon.HOAN_THANH
+        return None
+
+    def trang_tu_dong(self):
+        with self.csdl.doc() as conn:
+            kho = KhoTuDong(conn)
+            cai_dat, lan_cuoi = kho.cai_dat()
+            return dict(cai_dat=cai_dat, lan_chay_cuoi=lan_cuoi, ket_qua_gan_day=kho.gan_day())
+
+    def luu_cai_dat_tu_dong(self, nhap):
+        cai_dat = {"bat": nhap["bat"]}
+        loi = {}
+        for ten in ("phut_khach_huy", "phut_giao", "phut_huy_chuyen_khoan"):
+            try:
+                phut = int(nhap[ten])
+                if not 1 <= phut <= 10080:
+                    raise ValueError
+                cai_dat[ten] = phut
+            except ValueError:
+                loi[ten] = "Nhập số nguyên từ 1 đến 10080 phút."
+        if loi:
+            raise LoiTruong(**loi)
+        with self.csdl.giao_dich() as conn:
+            kho = KhoTuDong(conn)
+            cu, _ = kho.cai_dat()
+            kho.luu(cai_dat)
+            with self._khoa_kiem_tu_dong:
+                self._lan_kiem_tu_dong = None
+            if cai_dat["bat"] and any(cai_dat[k] < cu[k] for k in cai_dat if k != "bat"):
+                luc = self.dong_ho.bay_gio()
+                return sum(self._buoc_tu_dong(row, cai_dat, luc) is not None for row in kho.don_dang_xu_ly())
+            return None
+
+    def chay(self, bay_gio=None, *, gioi_han=False):
+        luc = self.dong_ho.bay_gio() if bay_gio is None else bay_gio
+
+        def den_luot(kho):
+            cai_dat, lan_cuoi = kho.cai_dat()
+            return cai_dat["bat"] and (
+                not gioi_han or lan_cuoi is None or luc - lan_cuoi >= timedelta(seconds=10)
             )
+
+        with self._khoa_kiem_tu_dong:
+            lan_kiem = self._lan_kiem_tu_dong
+            if gioi_han and lan_kiem is not None and timedelta(0) <= luc - lan_kiem < timedelta(seconds=10):
+                return
+            self._lan_kiem_tu_dong = luc
+
+        if gioi_han:
+            with self.csdl.doc() as conn:
+                if not den_luot(KhoTuDong(conn)):
+                    return
+        with self.csdl.giao_dich() as conn:
+            kho = KhoTuDong(conn)
+            if not den_luot(kho):
+                return
+            cai_dat, lan_cuoi = kho.cai_dat()
+            kho_don = KhoDonHang(conn)
+            for row in kho.don_dang_xu_ly():
+                try:
+                    den = self._buoc_tu_dong(row, cai_dat, luc)
+                    if den is None:
+                        continue
+                    with kho.xu_ly_mot_don():
+                        # So và đổi dưới cùng khóa ghi với xác nhận tiền và đổi tay.
+                        don = kho_don.lay(row["ma"])
+                        if don and (don.trang_thai, don.da_thanh_toan) == (row["trang_thai"], row["da_thanh_toan"]):
+                            self._doi_trang_thai(
+                                conn, don, den, luc, tu_huy_qua_han=den == TrangThaiDon.DA_HUY,
+                            )
+                            kho.ghi_chuyen(don, den, luc)
+                except (LoiNghiepVu, kho.loi_co_so_du_lieu, ValueError):
+                    logging.getLogger(__name__).exception("Tự động xử lý đơn %s thất bại", row["ma_tra_cuu"])
+            kho.ket_thuc(max(luc, lan_cuoi) if lan_cuoi else luc)
 
     def xac_nhan_thanh_toan(self, ma):
         with self.csdl.giao_dich() as conn:
@@ -369,11 +520,15 @@ class DichVuDonHang(DichVu):
             don = kho_don.lay(ma)
             if don is None:
                 raise KhongTimThay("Không tìm thấy đơn hàng.")
+            if don.tu_huy_qua_han:
+                raise LoiNghiepVu("Đơn đã tự hủy do quá hạn thanh toán — hãy liên hệ khách để hoàn tiền.")
             if don.trang_thai == TrangThaiDon.DA_HUY or not chinh_sach_thanh_toan(don.phuong_thuc).can_qr():
                 raise LoiNghiepVu("Đơn này không thể xác nhận chuyển khoản.")
             if don.da_thanh_toan:
                 return don
-            return kho_don.xac_nhan_thanh_toan(ma, self.dong_ho.bay_gio())
+            if don.trang_thai != TrangThaiDon.CHO_THANH_TOAN:
+                raise LoiNghiepVu("Đơn này không thể xác nhận chuyển khoản.")
+            return kho_don.xac_nhan_thanh_toan(ma, self.dong_ho.bay_gio(), TrangThaiDon.DANG_GIAO)
 
     def lay_don(self, ma):
         with self.csdl.doc() as conn:
@@ -562,12 +717,14 @@ class DichVuBaoCao(DichVu):
             kho = KhoSach(conn)
             sap_het = kho.sap_het()
             ban_chay = kho.tim(sap_xep="ban_chay", moi_trang=10, dang_ban=False).muc
-            cho_xac_nhan = KhoBaoCaoDon(conn).dem_cho_xac_nhan()
+            kho_bao_cao = KhoBaoCaoDon(conn)
+            cho_thanh_toan = kho_bao_cao.dem_cho_thanh_toan()
             so_khach = KhoKhachHang(conn).dem()
         return dict(
+            don_cho_thanh_toan=cho_thanh_toan,
             the=dict(
                 doanh_thu_thang=thang[hom_nay.isoformat()[:7]],
-                don_cho_xac_nhan=cho_xac_nhan, sach_sap_het=len(sap_het), so_khach=so_khach,
+                sach_sap_het=len(sap_het), so_khach=so_khach,
             ),
             doanh_thu_ngay=[dict(ngay=ngay.isoformat(), tien=doanh_thu.get(ngay, 0)) for ngay in theo_ngay],
             doanh_thu_thang=[dict(thang=f"{nam:04d}-{t + 1:02d}", tien=thang[f"{nam:04d}-{t + 1:02d}"]) for nam, t in theo_thang],
@@ -701,5 +858,5 @@ class DichVuQuanLy(_NhomDichVu):
 
 def tao_dich_vu(duong_dan, dong_ho=None):
     csdl = CoSoDuLieu(duong_dan)
-    csdl.tao_bang()
+    csdl.tao_bang((dong_ho or DongHo()).bay_gio())
     return DichVuCuaHang(csdl, dong_ho), DichVuQuanLy(csdl, dong_ho)

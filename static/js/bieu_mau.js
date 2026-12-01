@@ -682,11 +682,97 @@
     }
   });
 
+  function khoiTaoMenuTaiKhoan() {
+    var ds = document.querySelectorAll("details.menu-tk");
+    if (!ds.length) return;
+
+    document.addEventListener("click", function (e) {
+      for (var i = 0; i < ds.length; i++) {
+        if (ds[i].open && !ds[i].contains(e.target)) {
+          ds[i].open = false;
+        }
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      for (var i = 0; i < ds.length; i++) {
+        if (ds[i].open) {
+          ds[i].open = false;
+          var tomTat = ds[i].querySelector("summary");
+          if (tomTat && typeof tomTat.focus === "function") {
+            tomTat.focus();
+          }
+        }
+      }
+    });
+  }
+
+  function khoiTaoDemNguocHuy() {
+    var ds = document.querySelectorAll("[data-huy-dem-nguoc]");
+    if (!ds.length) return;
+
+    function dinhDangGiay(tongGiay) {
+      var g = Math.max(0, Math.floor(tongGiay));
+      var phut = Math.floor(g / 60);
+      var giay = g % 60;
+      return phut + ":" + (giay < 10 ? "0" + giay : String(giay));
+    }
+
+    for (var i = 0; i < ds.length; i++) {
+      (function (hop) {
+        var soGiay = parseInt(hop.getAttribute("data-huy-dem-nguoc"), 10);
+        var oThoiGian = hop.querySelector("[data-huy-thoi-gian]");
+        var dongDem = hop.querySelector("[data-huy-dong-dem]");
+        var formHuy = hop.querySelector("[data-huy-form]");
+        var nutHuy = hop.querySelector("[data-huy-nut]");
+        var dongHetHan = hop.querySelector("[data-huy-het-han]");
+
+        function anNutHuy() {
+          if (dongDem) dongDem.hidden = true;
+          if (formHuy) formHuy.hidden = true;
+          if (nutHuy) {
+            nutHuy.disabled = true;
+            nutHuy.hidden = true;
+          }
+          if (dongHetHan) dongHetHan.hidden = false;
+        }
+
+        if (isNaN(soGiay) || soGiay <= 0) {
+          anNutHuy();
+          return;
+        }
+
+        var mocHet = Date.now() + soGiay * 1000;
+        var boDem = null;
+
+        function capNhat() {
+          var con = Math.ceil((mocHet - Date.now()) / 1000);
+          if (con <= 0) {
+            if (boDem !== null) {
+              window.clearInterval(boDem);
+              boDem = null;
+            }
+            if (oThoiGian) oThoiGian.textContent = "0:00";
+            anNutHuy();
+            return;
+          }
+          if (oThoiGian) oThoiGian.textContent = dinhDangGiay(con);
+        }
+
+        capNhat();
+        boDem = window.setInterval(capNhat, 1000);
+      })(ds[i]);
+    }
+  }
+
   function khoiTaoTatCa() {
     khoiTaoStepper();
     khoiTaoGoiYTimKiem();
     khoiTaoCuonDanhMuc();
     khoiTaoCuonBang();
+    khoiTaoMenuTaiKhoan();
+    khoiTaoDemNguocHuy();
   }
 
   if (document.readyState === "loading") {

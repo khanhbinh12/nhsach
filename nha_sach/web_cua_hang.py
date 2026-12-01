@@ -1,15 +1,14 @@
 """Blueprint các trang và thao tác của khách."""
-import re
 from dataclasses import asdict
 from secrets import token_urlsafe
 from types import SimpleNamespace
 
 from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request, session, url_for
+from itsdangerous import BadData, URLSafeSerializer
 from markupsafe import Markup
 from werkzeug.local import LocalProxy
 
 from .loi import KhongTimThay, LoiNghiepVu
-from .mo_hinh import SoDienThoai
 from .phien import GioiHanThu
 from .qr import thong_tin_qr
 
@@ -19,12 +18,11 @@ _cau_hinh = LocalProxy(lambda: current_app.extensions["web_cua_hang"])
 cua_hang = LocalProxy(lambda: _cau_hinh.dich_vu)
 quan_ly = LocalProxy(lambda: _cau_hinh.quan_ly)
 thu_khach = LocalProxy(lambda: _cau_hinh.thu_khach)
-thu_tra_cuu = LocalProxy(lambda: _cau_hinh.thu_tra_cuu)
 
 
 def tao_cua_hang(dich_vu, quan_ly):
     current_app.extensions["web_cua_hang"] = SimpleNamespace(
-        dich_vu=dich_vu, quan_ly=quan_ly, thu_khach=GioiHanThu(), thu_tra_cuu=GioiHanThu(),
+        dich_vu=dich_vu, quan_ly=quan_ly, thu_khach=GioiHanThu(),
     )
     return bp
 
@@ -176,28 +174,31 @@ def _doi_ma_o_dat_hang(gio, hanh_dong, ma):
 
 @bp.route("/dat-hang", methods=["GET", "POST"])
 def dat_hang():
+    vang_lai = g.khach is None and request.args.get("vang_lai") == "1"
+    if g.khach is None and not vang_lai:
+        return redirect(url_for("dang_nhap", tiep=url_for("dat_hang")))
     gio = gio_hang()
+    xem = tinh_gio_phien(gio) if request.method == "GET" else None
     ma_giam_gia = session.get("ma_giam_gia")
     if request.method == "POST" and "ma_giam_gia" in request.form:
         ma_giam_gia = request.form["ma_giam_gia"].strip().upper() or None
-    xem = tinh_gio_phien(gio) if request.method == "GET" else None
-    if request.method == "GET":
-        ma_giam_gia = session.get("ma_giam_gia")
     ma_thao_tac = session.get("ma_thao_tac_dat_hang")
     if ma_thao_tac is None:
         ma_thao_tac = session["ma_thao_tac_dat_hang"] = token_urlsafe(24)
-    mac_dinh = {ten: "" for ten in ("ho_ten", "dien_thoai", "dia_chi", "ghi_chu")}
-    mac_dinh["phuong_thuc"] = "cod"
-    if g.khach:
-        mac_dinh.update(ho_ten=g.khach.ho_ten, dien_thoai=g.khach.dien_thoai, dia_chi=g.khach.dia_chi)
+    giao_toi = {ten: getattr(g.khach, ten, "") or "" for ten in ("ho_ten", "dien_thoai", "dia_chi")}
+    mo_form_giao = not giao_toi["dia_chi"].strip()
+    mac_dinh = dict(giao_toi, phuong_thuc="cod", ghi_chu="")
     loi, loi_truong = None, {}
     if request.method == "POST":
-        mac_dinh.update({ten: request.form.get(ten, "") for ten in mac_dinh})
+        giao_toi = {ten: request.form.get(ten, "").strip() or gia_tri for ten, gia_tri in giao_toi.items()}
+        mac_dinh = dict(giao_toi, phuong_thuc=request.form.get("phuong_thuc", ""),
+                        ghi_chu=request.form.get("ghi_chu", ""))
         hanh_dong = request.form.get("hanh_dong", "dat")
         if hanh_dong in ("ap_ma", "bo_ma"):
             xem, ma_giam_gia, loi_truong = _doi_ma_o_dat_hang(gio, hanh_dong, ma_giam_gia or "")
             return render_template(
                 "dat_hang.html", gio=xem, ma_giam_gia=ma_giam_gia,
+                giao_toi=giao_toi, mo_form_giao=mo_form_giao,
                 mac_dinh=mac_dinh, ma_thao_tac=ma_thao_tac, loi=None, loi_truong=loi_truong,
             ), 400 if loi_truong else 200
         if hanh_dong != "dat":
@@ -208,15 +209,18 @@ def dat_hang():
             if ma_gui not in (ma_thao_tac, ma_truoc):
                 raise LoiNghiepVu("Hãy tải lại trang đặt hàng.")
             don = cua_hang.dat_hang(
-                gio, mac_dinh, ma_gui, ma_giam_gia, g.khach.ma if g.khach else None,
+                gio, mac_dinh, ma_gui, ma_giam_gia, getattr(g.khach, "ma", None), vang_lai=vang_lai,
             )
             if ma_gui == ma_thao_tac:
                 session["ma_thao_tac_dat_hang_truoc"] = ma_gui
                 session.pop("ma_thao_tac_dat_hang", None)
                 luu_gio({})
                 session.pop("ma_giam_gia", None)
-            session["don_da_xac_minh"] = danh_sach_ma_don(don.ma_tra_cuu)
-            flash("Đặt hàng thành công. Hãy lưu mã tra cứu để theo dõi đơn.", "tot")
+            if vang_lai:
+                flash("Đặt hàng thành công.", "tot")
+                khoa = _ky_lien_ket_don().dumps(don.ma_tra_cuu)
+                return redirect(url_for("xem_don_vang_lai", khoa=khoa))
+            flash("Đặt hàng thành công. Bạn có thể theo dõi trong mục Đơn hàng.", "tot")
             return redirect(url_for("xem_don", ma_tra_cuu=don.ma_tra_cuu))
         except LoiNghiepVu as exc:
             loi = str(exc)
@@ -224,57 +228,43 @@ def dat_hang():
             xem = cua_hang.xem_gio(gio, ma_giam_gia)
     return render_template(
         "dat_hang.html", gio=xem, ma_giam_gia=ma_giam_gia or "",
+        giao_toi=giao_toi, mo_form_giao=mo_form_giao or any(ten in loi_truong for ten in giao_toi),
         mac_dinh=mac_dinh, ma_thao_tac=ma_thao_tac, loi=loi, loi_truong=loi_truong,
     ), 400 if loi else 200
-
-def danh_sach_ma_don(ma):
-    return [item for item in session.get("don_da_xac_minh", []) if item != ma][-19:] + [ma]
-
-@bp.route("/tra-cuu", methods=["GET", "POST"])
-def tra_cuu():
-    loi, loi_truong = None, {}
-    form = {"ma": request.values.get("ma", ""), "dien_thoai": request.form.get("dien_thoai", "")}
-    if request.method == "POST":
-        if SoDienThoai.chuan_hoa(form["dien_thoai"]) is None:
-            loi_truong["dien_thoai"] = "Nhập số điện thoại Việt Nam gồm 10 chữ số."
-        ma = form["ma"].strip().upper()
-        if not re.fullmatch(r"[A-Z0-9]{8}", ma):
-            loi_truong["ma"] = "Mã tra cứu gồm 8 chữ cái hoặc chữ số."
-        if not loi_truong and not thu_tra_cuu.ghi_nhan(ma):
-            abort(429, "Hãy đợi 15 phút rồi thử tra cứu lại.")
-        don = None if loi_truong else cua_hang.tra_cuu(ma, form["dien_thoai"])
-        if don:
-            thu_tra_cuu.xoa(ma)
-            session["don_da_xac_minh"] = danh_sach_ma_don(don.ma_tra_cuu)
-            return redirect(url_for("xem_don", ma_tra_cuu=don.ma_tra_cuu))
-        loi = "Mã tra cứu hoặc số điện thoại không khớp."
-    return render_template("tra_cuu.html", loi=loi, form=form, loi_truong=loi_truong)
 
 def don_co_quyen_xem(ma_tra_cuu):
     try:
         don = cua_hang.lay_don(ma_tra_cuu)
     except KhongTimThay:
-        return None
-    if don.ma_tra_cuu in session.get("don_da_xac_minh", []) or (g.khach and don.ma_khach == g.khach.ma):
-        return don
-    return None
+        abort(404)
+    if don.ma_khach != g.khach.ma:
+        abort(404)
+    return don
 
 @bp.get("/don/<ma_tra_cuu>")
 def xem_don(ma_tra_cuu):
+    if g.khach is None:
+        return redirect(url_for("dang_nhap", tiep=url_for("xem_don", ma_tra_cuu=ma_tra_cuu)))
     don = don_co_quyen_xem(ma_tra_cuu)
-    if don is None:
-        return redirect(url_for("tra_cuu", ma=ma_tra_cuu))
+    return _trang_chi_tiet_don(don)
+
+
+def _trang_chi_tiet_don(don, **lien_ket):
     qr_svg, ngan_hang = thong_tin_qr(don, current_app.config["NGAN_HANG"])
     return render_template(
         "don_hang.html", don=don, qr_svg=qr_svg, ngan_hang=ngan_hang,
-        co_the_huy=don.khach_co_the_huy(),
+        **quan_ly.quyen_huy_cua_khach(don), **lien_ket,
     )
 
 @bp.post("/don/<ma_tra_cuu>/huy")
 def huy_don(ma_tra_cuu):
+    if g.khach is None:
+        return redirect(url_for("dang_nhap", tiep=url_for("xem_don", ma_tra_cuu=ma_tra_cuu)))
     don = don_co_quyen_xem(ma_tra_cuu)
-    if don is None:
-        return redirect(url_for("tra_cuu", ma=ma_tra_cuu))
+    return _huy_don(don, url_for("xem_don", ma_tra_cuu=ma_tra_cuu))
+
+
+def _huy_don(don, duong_tro_ve):
     if request.form.get("xac_nhan") != "1":
         abort(400, "Hãy xác nhận bạn muốn hủy đơn hàng.")
     try:
@@ -282,16 +272,47 @@ def huy_don(ma_tra_cuu):
         flash("Đã hủy đơn hàng.", "tot")
     except LoiNghiepVu as exc:
         flash(str(exc), "loi")
-    return redirect(url_for("xem_don", ma_tra_cuu=ma_tra_cuu))
+    return redirect(duong_tro_ve)
+
+
+def _ky_lien_ket_don():
+    return URLSafeSerializer(current_app.secret_key, salt="don-vang-lai-v1")
+
+
+def _don_vang_lai_tu_khoa(khoa):
+    try:
+        ma = _ky_lien_ket_don().loads(khoa)
+        don = cua_hang.lay_don(ma)
+    except (BadData, KhongTimThay):
+        abort(404)
+    if don.ma_khach is not None:
+        abort(404)
+    return don
+
+
+@bp.get("/don-vang-lai/<khoa>")
+def xem_don_vang_lai(khoa):
+    don = _don_vang_lai_tu_khoa(khoa)
+    return _trang_chi_tiet_don(
+        don, lien_ket_vang_lai=url_for("xem_don_vang_lai", khoa=khoa, _external=True),
+        duong_huy=url_for("huy_don_vang_lai", khoa=khoa),
+    )
+
+
+@bp.post("/don-vang-lai/<khoa>/huy")
+def huy_don_vang_lai(khoa):
+    return _huy_don(_don_vang_lai_tu_khoa(khoa), url_for("xem_don_vang_lai", khoa=khoa))
+
 
 @bp.route("/dang-ky", methods=["GET", "POST"])
 def dang_ky():
-    form, loi_truong = {}, {}
+    form, loi_truong = {"tiep": request.args.get("tiep", "")}, {}
     if request.method == "POST":
-        form = {ten: request.form.get(ten, "") for ten in ("ho_ten", "email", "dien_thoai")}
+        du_lieu = {ten: request.form.get(ten, "") for ten in ("ho_ten", "email", "dien_thoai", "dia_chi")}
+        form.update(du_lieu, tiep=request.form.get("tiep", form["tiep"]))
         try:
             khach = cua_hang.dang_ky(
-                **form, mat_khau=request.form.get("mat_khau", ""),
+                **du_lieu, mat_khau=request.form.get("mat_khau", ""),
                 mat_khau_lai=request.form.get("mat_khau_lai", ""),
             )
         except LoiNghiepVu as exc:
@@ -300,7 +321,7 @@ def dang_ky():
         else:
             session["ma_khach"] = khach.ma
             session.pop("csrf", None)
-            return redirect(url_for("tai_khoan"))
+            return redirect(duong_noi_bo(form["tiep"], url_for("tai_khoan")))
     return render_template("tai_khoan/dang_ky.html", form=form, loi_truong=loi_truong)
 
 @bp.route("/dang-nhap", methods=["GET", "POST"])
@@ -323,7 +344,8 @@ def dang_nhap():
 @bp.post("/dang-xuat")
 def dang_xuat():
     session.pop("ma_khach", None)
-    session.pop("don_da_xac_minh", None)
+    session.pop("ma_thao_tac_dat_hang", None)
+    session.pop("ma_thao_tac_dat_hang_truoc", None)
     session.pop("csrf", None)
     return redirect(url_for("trang_chu"))
 
@@ -351,9 +373,17 @@ def sua_ho_so():
 
 def _trang_tai_khoan(ho_so, loi_truong):
     return render_template(
-        "tai_khoan/don_cua_toi.html", don=cua_hang.don_cua_khach(g.khach.ma),
+        "tai_khoan/thong_tin.html", so_don=sum(cua_hang.dem_don_cua_khach(g.khach.ma).values()),
         ho_so=ho_so, loi_truong=loi_truong,
     )
+
+@bp.get("/tai-khoan/don-hang")
+def don_hang_cua_toi():
+    if g.khach is None:
+        return redirect(url_for("dang_nhap", tiep=request.path))
+    loc = request.args.get("loc", "")
+    return render_template("tai_khoan/don_hang.html", **cua_hang.loc_don_cua_khach(g.khach.ma, loc))
+
 
 @bp.post("/sach/<int:ma>/danh-gia")
 def danh_gia_sach(ma):

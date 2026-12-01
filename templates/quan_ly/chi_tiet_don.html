@@ -122,7 +122,14 @@
       <div class="bang-ngan-hang" style="margin: 0;">
         <div class="bang-ngan-hang__dong">
           <span class="bang-ngan-hang__nhan">Họ và tên</span>
-          <span class="bang-ngan-hang__gia-tri">{{ don.ho_ten }}</span>
+          <span class="bang-ngan-hang__gia-tri">
+            {{ don.ho_ten }}
+            {% if don.ma_khach is none %}
+              <span class="nhan nhan--canh-bao">Khách vãng lai</span>
+            {% else %}
+              <span class="nhan nhan--trung-tinh">Khách có tài khoản</span>
+            {% endif %}
+          </span>
         </div>
         <div class="bang-ngan-hang__dong">
           <span class="bang-ngan-hang__nhan">Số điện thoại</span>
@@ -151,7 +158,7 @@
         <h2 class="hop-trang__tieu-de" style="margin-bottom: 6px;">Xác nhận thanh toán</h2>
         <p class="phu-de-trang" style="font-size: 0.88rem; margin-bottom: 14px;">
           Kiểm tra tài khoản đã nhận đủ <strong>{{ don.tong | tien }}</strong> với mã <strong>{{ don.ma_tra_cuu }}</strong>.
-          Đơn chuyển khoản chưa thanh toán sẽ không thể chuyển sang trạng thái Đang giao hàng.
+          Xác nhận đã nhận tiền sẽ tự động chuyển đơn sang trạng thái Đang giao.
         </p>
         <form method="post" action="/quan-ly/don/{{ don.ma }}/da-thanh-toan">
           <input type="hidden" name="csrf" value="{{ csrf }}">

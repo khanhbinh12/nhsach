@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tự động xử lý đơn — Nhà Sách Tri Thức</title>
+  <link rel="stylesheet" href="../static/css/giao_dien.css">
+  
+</head>
+<body class="than-ql">
+  <a class="bo-qua-noi-dung" href="#noi-dung-chinh">Bỏ qua đến nội dung chính</a>
+  
+  <div class="bo-cuc-ql">
+    
+    <aside class="thanh-ben-ql" aria-label="Điều hướng quản lý">
+      <div class="thanh-ben-ql__dau">
+        <a href="/quan-ly/" class="logo">
+          <span class="logo__bieu-tuong" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v17H6.5A2.5 2.5 0 0 0 4 22V5.5Z"/>
+              <path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H12v17h5.5A2.5 2.5 0 0 1 20 22V5.5Z"/>
+            </svg>
+          </span>
+          <span class="logo__chu">
+            <span class="logo__ten">Tri Thức</span>
+            <span class="logo__phu">Khu quản lý</span>
+          </span>
+        </a>
+
+        <a href="/" class="ql-xem-cua-hang" title="Mở trang cửa hàng phía khách">
+          <span>Cửa hàng</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+            <path d="M14 4h6v6M10 14 20 4M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/>
+          </svg>
+        </a>
+      </div>
+
+      <nav class="menu-ql" aria-label="Các mục quản lý">
+        <a href="/quan-ly/" class="menu-ql__muc">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="9" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="5" rx="1.5"/>
+            <rect x="14" y="12" width="7" height="9" rx="1.5"/>
+            <rect x="3" y="16" width="7" height="5" rx="1.5"/>
+          </svg>
+          <span>Tổng quan</span>
+        </a>
+
+        <a href="/quan-ly/sach" class="menu-ql__muc">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>
+          </svg>
+          <span>Sách</span>
+        </a>
+
+        <a href="/quan-ly/danh-muc" class="menu-ql__muc">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h10"/>
+          </svg>
+          <span>Thể loại</span>
+        </a>
+
+        <a href="/quan-ly/don" class="menu-ql__muc">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M6 8h12l-1 12H7L6 8Z"/>
+            <path d="M9 8V6a3 3 0 0 1 6 0v2"/>
+          </svg>
+          <span>Đơn hàng</span>
+        </a>
+
+        <a href="/quan-ly/tu-dong" class="menu-ql__muc menu-ql__muc--chon" aria-current="page">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7v5l3 2"/>
+          </svg>
+          <span>Tự động xử lý</span>
+        </a>
+
+        <a href="/quan-ly/khach-hang" class="menu-ql__muc">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span>Khách hàng</span>
+        </a>
+
+        <a href="/quan-ly/ma-giam-gia" class="menu-ql__muc">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/>
+            <circle cx="7" cy="7" r="1.2"/>
+          </svg>
+          <span>Mã giảm giá</span>
+        </a>
+
+        <a href="/quan-ly/danh-gia" class="menu-ql__muc">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          <span>Đánh giá</span>
+        </a>
+
+        <a href="/quan-ly/review" class="menu-ql__muc">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+          <span>Review</span>
+        </a>
+
+        <form class="menu-ql__form-thoat" method="post" action="/quan-ly/dang-xuat">
+          <input type="hidden" name="csrf" value="xem-truoc-csrf-token">
+          <button type="submit" class="menu-ql__muc menu-ql__muc--thoat">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            <span>Đăng xuất</span>
+          </button>
+        </form>
+      </nav>
+    </aside>
+
+    
+    <main id="noi-dung-chinh" class="vung-chinh-ql" tabindex="-1">
+      
+        
+        
+      
+
+      
+
+
+
+
+
+
+
+
+<div class="ql-dau-trang">
+  <div>
+    <h1 class="tieu-de-trang">Tự động xử lý đơn hàng</h1>
+    <p class="phu-de-trang">
+      Tự hoàn thành đơn đang giao quá thời gian cài đặt; tự hủy đơn chuyển khoản quá hạn chưa thanh toán (hoàn kho &amp; lượt mã); đặt thời hạn khách tự hủy đơn trả khi nhận hàng. Quản lý vẫn đổi tay bất kỳ lúc nào.
+    </p>
+  </div>
+  <div class="ql-dau-trang__nut">
+    <a href="/quan-ly/don" class="nut nut--phu nut--nho">Xem danh sách đơn</a>
+  </div>
+</div>
+
+<section class="hop-trang" style="margin-bottom: 20px;" aria-labelledby="tieu-de-cau-hinh-tu-dong">
+  <div class="dau-muc" style="margin-bottom: 14px;">
+    <h2 id="tieu-de-cau-hinh-tu-dong" class="hop-trang__tieu-de" style="margin: 0;">Cài đặt thời gian chuyển bước</h2>
+    
+      <span class="nhan nhan--tot">Đang bật</span>
+    
+  </div>
+
+  <p class="dong-lan-chay">
+    Lần chạy gần nhất:
+    <strong>
+      
+        24/11/2026 17:59
+      
+    </strong>
+  </p>
+
+  <form method="post" action="/quan-ly/tu-dong" data-dang-xu-ly>
+    <input type="hidden" name="csrf" value="xem-truoc-csrf-token">
+
+    <div class="truong">
+      <label class="cong-tac-tu-dong" for="td-bat">
+        <input id="td-bat" type="checkbox" name="bat" value="1" checked>
+        <span>
+          <strong>Bật tự động xử lý đơn hàng</strong>
+          <span class="cong-tac-tu-dong__mo-ta">Khi tắt, hệ thống giữ nguyên trạng thái đơn để quản lý cập nhật thủ công.</span>
+        </span>
+      </label>
+    </div>
+
+    <div class="luoi-form-3" style="margin-bottom: 18px;">
+      <div class="truong" style="margin: 0;">
+        <label class="truong__nhan" for="td-giao">Đang giao → Hoàn thành (phút) <span class="truong__bat-buoc">*</span></label>
+        <input id="td-giao" class="o-nhap"
+               type="number" name="phut_giao" min="1" max="10080" required
+               value="5"
+               >
+        
+          <span class="truong__goi-y">Đơn trả khi nhận hàng tự đánh dấu đã thanh toán khi hoàn thành (1–10.080 phút).</span>
+        
+      </div>
+
+      <div class="truong" style="margin: 0;">
+        <label class="truong__nhan" for="td-huy-ck">Hủy chuyển khoản chưa trả sau (phút) <span class="truong__bat-buoc">*</span></label>
+        <input id="td-huy-ck" class="o-nhap"
+               type="number" name="phut_huy_chuyen_khoan" min="1" max="10080" required
+               value="30"
+               >
+        
+          <span class="truong__goi-y">Quá hạn sẽ tự hủy, trả lại tồn kho và lượt mã giảm giá (1–10.080 phút).</span>
+        
+      </div>
+
+      <div class="truong" style="margin: 0;">
+        <label class="truong__nhan" for="td-khach-huy">Khách được tự hủy đơn trả khi nhận hàng trong (phút) <span class="truong__bat-buoc">*</span></label>
+        <input id="td-khach-huy" class="o-nhap"
+               type="number" name="phut_khach_huy" min="1" max="10080" required
+               value="2"
+               >
+        
+          <span class="truong__goi-y">Sau thời gian này nút hủy sẽ ẩn và đơn chỉ tự hoàn thành sau mốc này (1–10.080 phút).</span>
+        
+      </div>
+    </div>
+
+    <button type="submit" class="nut nut--chinh" data-nhan-xu-ly="Đang lưu…">Lưu cài đặt</button>
+  </form>
+</section>
+
+<section aria-labelledby="tieu-de-nhat-ky-tu-dong">
+  <div class="dau-muc" style="margin-bottom: 12px;">
+    <h2 id="tieu-de-nhat-ky-tu-dong" class="hop-trang__tieu-de" style="margin: 0;">Các lần tự chuyển gần đây</h2>
+    <span class="nhan nhan--trung-tinh">2 bản ghi</span>
+  </div>
+
+  
+    <div class="hop-trang hop-bang">
+      <div class="bang-cuon">
+        <table class="bang-ql">
+          <thead>
+            <tr>
+              <th>Mã đơn</th>
+              <th>Chuyển trạng thái</th>
+              <th>Lúc</th>
+            </tr>
+          </thead>
+          <tbody>
+            
+              
+              
+              
+              
+              <tr>
+                <td style="white-space: nowrap; font-family: Consolas, 'Courier New', monospace; font-weight: 800; color: var(--chu);">
+                  H3T7W1N5
+                </td>
+                <td>
+                  <div class="chuyen-buoc-td">
+                    <span class="nhan nhan--trung-tinh">Đang giao</span>
+                    <span class="chuyen-buoc-td__mui-ten" aria-hidden="true">→</span>
+                    
+                      <span class="nhan nhan--tot">Hoàn thành</span>
+                    
+                  </div>
+                </td>
+                <td style="white-space: nowrap; color: var(--chu-phu);">
+                  24/11/2026 17:51
+                </td>
+              </tr>
+            
+              
+              
+              
+              
+              <tr>
+                <td style="white-space: nowrap; font-family: Consolas, 'Courier New', monospace; font-weight: 800; color: var(--chu);">
+                  R5V8C2X9
+                </td>
+                <td>
+                  <div class="chuyen-buoc-td">
+                    <span class="nhan nhan--trung-tinh">Chờ thanh toán</span>
+                    <span class="chuyen-buoc-td__mui-ten" aria-hidden="true">→</span>
+                    
+                      <span class="nhan nhan--loi">Đã hủy</span>
+                    
+                  </div>
+                </td>
+                <td style="white-space: nowrap; color: var(--chu-phu);">
+                  24/11/2026 17:26
+                </td>
+              </tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </div>
+  
+</section>
+
+    </main>
+  </div>
+  <script src="../static/js/bieu_mau.js" defer></script>
+</body>
+</html>

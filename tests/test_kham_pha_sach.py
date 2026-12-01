@@ -44,7 +44,7 @@ class TestKhamPhaSach(unittest.TestCase):
         self.assertEqual(self.get("/sach?q=doi+gio&sap_xep=moi")["ket_qua"].muc[0].ma, 2)
         loc = self.get("/sach?tac_gia=anh+tran")
         self.assertEqual({s.ma for s in loc["ket_qua"].muc}, {1, 2})
-        self.assertEqual(sum(m.so_sach_dang_ban for m in loc["danh_muc_kem_dem"]), 49)
+        self.assertEqual(sum(m.so_sach_dang_ban for m in loc["danh_muc_kem_dem"]), 81)
         self.assertEqual(self.c.get("/api/goi-y?q=d").json, [])
         goi_y = self.c.get("/api/goi-y?q=doi+gio").json
         self.assertEqual([muc["ma"] for muc in goi_y][:2], [1, 2])
@@ -124,6 +124,8 @@ class TestKhamPhaSach(unittest.TestCase):
                 self.assertNotIn("vua_xem", session)
 
     def test_json_gio_mua_ngay_va_ma_giam_gia_tai_dat_hang(self):
+        with self.c.session_transaction() as ss:
+            ss["ma_khach"] = 1
         data = {"ma": 1, "csrf": "kiem-viec-05", "tiep": "/dat-hang"}
         r = self.c.post("/gio/them", data=data, headers={"Accept": "application/json"})
         self.assertEqual(r.json, dict(ok=True, so_trong_gio=1, ten_sach=self.shop.sach_dang_ban(1).tieu_de))

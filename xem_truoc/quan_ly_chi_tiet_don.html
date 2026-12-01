@@ -69,6 +69,14 @@
           <span>Đơn hàng</span>
         </a>
 
+        <a href="/quan-ly/tu-dong" class="menu-ql__muc">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7v5l3 2"/>
+          </svg>
+          <span>Tự động xử lý</span>
+        </a>
+
         <a href="/quan-ly/khach-hang" class="menu-ql__muc">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
@@ -131,10 +139,6 @@
     
   
 
-  
-    
-  
-
 
 <div class="ql-dau-trang">
   <div>
@@ -162,7 +166,7 @@
 
 <div class="cum-nhan-don" style="margin-bottom: 18px;">
   
-    <span class="nhan nhan--canh-bao">Chờ xác nhận</span>
+    <span class="nhan nhan--canh-bao">Chờ thanh toán</span>
   
 
   <span class="nhan nhan--trung-tinh">Chuyển khoản</span>
@@ -244,7 +248,12 @@
       <div class="bang-ngan-hang" style="margin: 0;">
         <div class="bang-ngan-hang__dong">
           <span class="bang-ngan-hang__nhan">Họ và tên</span>
-          <span class="bang-ngan-hang__gia-tri">Nguyễn Minh Anh</span>
+          <span class="bang-ngan-hang__gia-tri">
+            Nguyễn Minh Anh
+            
+              <span class="nhan nhan--trung-tinh">Khách có tài khoản</span>
+            
+          </span>
         </div>
         <div class="bang-ngan-hang__dong">
           <span class="bang-ngan-hang__nhan">Số điện thoại</span>
@@ -273,7 +282,7 @@
         <h2 class="hop-trang__tieu-de" style="margin-bottom: 6px;">Xác nhận thanh toán</h2>
         <p class="phu-de-trang" style="font-size: 0.88rem; margin-bottom: 14px;">
           Kiểm tra tài khoản đã nhận đủ <strong>308.700 đ</strong> với mã <strong>K8M2P9Q4</strong>.
-          Đơn chuyển khoản chưa thanh toán sẽ không thể chuyển sang trạng thái Đang giao hàng.
+          Xác nhận đã nhận tiền sẽ tự động chuyển đơn sang trạng thái Đang giao.
         </p>
         <form method="post" action="/quan-ly/don/101/da-thanh-toan">
           <input type="hidden" name="csrf" value="xem-truoc-csrf-token">
@@ -288,17 +297,11 @@
 
       
       
-        <div style="display: grid; gap: 10px;">
+        <p class="phu-de-trang" style="font-size: 0.9rem;">
           
-            <form method="post" action="/quan-ly/don/101/trang-thai">
-              <input type="hidden" name="csrf" value="xem-truoc-csrf-token">
-              <input type="hidden" name="trang_thai" value="dang_chuan_bi">
-              <button type="submit" class="nut nut--phu nut--rong">
-                Chuyển sang: Đang chuẩn bị &rarr;
-              </button>
-            </form>
+            Chưa có bước chuyển tiếp khả dụng (nếu là đơn chuyển khoản, hãy xác nhận đã nhận tiền trước).
           
-        </div>
+        </p>
       
 
       

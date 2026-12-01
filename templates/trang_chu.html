@@ -296,13 +296,14 @@
     <div class="cam-ket">
       <div class="cam-ket__icon" aria-hidden="true">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="7.5"/>
-          <path d="m20 20-3.8-3.8"/>
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+          <rect x="9" y="3" width="6" height="4" rx="1"/>
+          <path d="M9 12h6M9 16h4"/>
         </svg>
       </div>
       <div>
-        <div class="cam-ket__tieu-de">Tra cứu đơn dễ dàng</div>
-        <div class="cam-ket__mo-ta">Theo dõi tiến độ bằng mã đơn + số điện thoại</div>
+        <div class="cam-ket__tieu-de">Theo dõi đơn trong tài khoản</div>
+        <div class="cam-ket__mo-ta">Xem tiến độ giao hàng và lịch sử mua theo từng trạng thái</div>
       </div>
     </div>
 
@@ -341,7 +342,7 @@
         {% if khach %}
           Chào {{ khach.ho_ten }}, xem lại hành trình đọc của bạn
         {% else %}
-          Mua nhanh không cần đăng nhập — hoặc tạo tài khoản trong 30 giây
+          Tạo tài khoản trong 30 giây để đặt sách và theo dõi đơn
         {% endif %}
       </h2>
       <p class="hop-loi-moi__mo-ta">
@@ -354,7 +355,7 @@
     </div>
     <div class="hop-loi-moi__nut">
       {% if khach %}
-        <a href="/tai-khoan" class="nut nut--chinh nut--lon">Đơn hàng của tôi</a>
+        <a href="/tai-khoan/don-hang" class="nut nut--chinh nut--lon">Đơn hàng của tôi</a>
       {% else %}
         <a href="/dang-ky" class="nut nut--chinh nut--lon">Tạo tài khoản miễn phí</a>
         <a href="/sach" class="nut nut--phu nut--lon">Khám phá kho sách</a>

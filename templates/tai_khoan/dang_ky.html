@@ -5,6 +5,7 @@
 {% block noi_dung %}
 {% set f = form or {} %}
 {% set lt = loi_truong or {} %}
+{% set tiep_val = f.get('tiep') or (request.args.get('tiep', '') if request is defined and request.args is defined else '') %}
 <div class="khung trang-con">
   <div class="khung-giua khung-giua--rong">
     <section class="the-xac-thuc" aria-labelledby="tieu-de-dang-ky">
@@ -17,11 +18,12 @@
           </svg>
         </div>
         <h1 id="tieu-de-dang-ky" class="tieu-de-trang" style="font-size: 1.55rem;">Tạo tài khoản mới</h1>
-        <p class="phu-de-trang">Xem lịch sử đơn hàng, tự hủy đơn chưa thanh toán và gửi đánh giá sách.</p>
+        <p class="phu-de-trang">Lưu sẵn địa chỉ giao hàng, theo dõi đơn mua và gửi đánh giá sách.</p>
       </div>
 
       <form method="post" action="/dang-ky" data-dang-xu-ly>
         <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="tiep" value="{{ tiep_val }}">
 
         <div class="truong">
           <label class="truong__nhan" for="dk-ho-ten">Họ và tên <span class="truong__bat-buoc">*</span></label>
@@ -54,6 +56,18 @@
           </div>
         </div>
 
+        <div class="truong">
+          <label class="truong__nhan" for="dk-dia-chi">Địa chỉ giao hàng <span class="truong__bat-buoc">*</span></label>
+          <input id="dk-dia-chi" class="o-nhap{% if lt.get('dia_chi') %} o-nhap--loi{% endif %}" type="text" name="dia_chi" required minlength="10" autocomplete="street-address"
+                 value="{{ f.get('dia_chi') or '' }}" placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố"
+                 {% if lt.get('dia_chi') %}aria-invalid="true" aria-describedby="loi-dk-dia-chi"{% endif %}>
+          {% if lt.get('dia_chi') %}
+            <p id="loi-dk-dia-chi" class="truong__loi" role="alert">{{ lt['dia_chi'] }}</p>
+          {% else %}
+            <span class="truong__goi-y">Dùng sẵn khi đặt hàng để bạn chỉ cần xác nhận thanh toán.</span>
+          {% endif %}
+        </div>
+
         <div class="luoi-form-2" style="margin-bottom: 20px;">
           <div class="truong">
             <label class="truong__nhan" for="dk-mat-khau">Mật khẩu <span class="truong__bat-buoc">*</span></label>
@@ -79,7 +93,7 @@
       </form>
 
       <div class="the-xac-thuc__chan">
-        Đã có tài khoản? <a href="/dang-nhap">Đăng nhập ngay</a>
+        Đã có tài khoản? <a href="/dang-nhap{% if tiep_val %}?tiep={{ tiep_val|urlencode }}{% endif %}">Đăng nhập ngay</a>
       </div>
     </section>
   </div>

@@ -27,7 +27,7 @@ class TestNghiepVuNangCao(unittest.TestCase):
             app = create_app({"NHA_SACH_DB": path, "NAP_DU_LIEU_MAU": True})
             self.assertEqual(len(app.extensions["nha_sach_cua_hang"].trang_chu()["sach_moi"]), 8)
             with CoSoDuLieu(path).doc() as conn:
-                self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 6)
+                self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 8)
                 self.assertEqual(conn.execute("PRAGMA journal_mode").fetchone()[0], "wal")
                 self.assertEqual(conn.execute("PRAGMA synchronous").fetchone()[0], 1)
                 self.assertEqual(conn.execute("PRAGMA busy_timeout").fetchone()[0], 10000)
@@ -81,9 +81,14 @@ class TestNghiepVuNangCao(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             app = create_app({"NHA_SACH_DB": Path(tmp) / "test.db", "NAP_DU_LIEU_MAU": True})
             c = app.test_client()
-            ma_don = app.extensions["nha_sach_quan_ly"].lay_don(16).ma_tra_cuu
+            shop = app.extensions["nha_sach_cua_hang"]
+            don = shop.dat_hang(
+                {1: 1}, dict(ho_ten="An", dien_thoai="0901234567", dia_chi="Hue", phuong_thuc="cod"),
+                "kiem-thu-xac-nhan-huy-don", ma_khach=1,
+            )
+            ma_don = don.ma_tra_cuu
             with c.session_transaction() as phien:
-                phien.update(csrf="kiem", don_da_xac_minh=[ma_don])
+                phien.update(csrf="kiem", ma_khach=1)
             c.post("/quan-ly/dang-nhap", data={"csrf": "kiem", "mat_khau": "admin"})
             with c.session_transaction() as phien:
                 phien["csrf"] = "kiem"
@@ -95,10 +100,6 @@ class TestNghiepVuNangCao(unittest.TestCase):
                     return c.post(path, data=dict(du_lieu, csrf="kiem"))
                 post("/dang-ky", ho_ten="An", email="an@example.invalid", dien_thoai="090123456")
                 self.assertIn("dien_thoai", ket_qua[-1]["loi_truong"])
-                post("/tra-cuu", ma="ABCD1234", dien_thoai="090123456")
-                self.assertIn("dien_thoai", ket_qua[-1]["loi_truong"])
-                post("/tra-cuu", ma="ABCD1234", dien_thoai="0901234567")
-                self.assertEqual(ket_qua[-1]["loi_truong"], {})
                 post("/quan-ly/sach/moi", tieu_de="Sách", tac_gia="Tác giả", gia="abc")
                 self.assertIn("Giá bán", ket_qua[-1]["loi_truong"]["gia"])
                 self.assertEqual(post(f"/don/{ma_don}/huy").status_code, 400)
@@ -115,13 +116,15 @@ class TestNghiepVuNangCao(unittest.TestCase):
                 self.assertIn("dien_thoai", ket_qua[-1]["loi_truong"])
                 self.assertEqual(post("/dat-hang", **form, dien_thoai="+84 901 234 567").status_code, 302)
                 with c.session_transaction() as phien:
-                    self.assertIn("lưu mã tra cứu", str(phien["_flashes"][-1][1]))
+                    self.assertIn("Đặt hàng thành công", str(phien["_flashes"][-1][1]))
 
 
     def test_r1_giu_nguyen_don_khi_ma_vua_mat_hieu_luc(self):
         with TemporaryDirectory() as tmp:
             app = create_app({"NHA_SACH_DB": Path(tmp) / "test.db", "NAP_DU_LIEU_MAU": True})
             c = app.test_client()
+            with c.session_transaction() as ss:
+                ss["ma_khach"] = 1
             c.get("/dat-hang")
             with c.session_transaction() as ss:
                 ma = ss["ma_thao_tac_dat_hang"]
@@ -155,7 +158,7 @@ class TestNghiepVuNangCao(unittest.TestCase):
             app = create_app({"NHA_SACH_DB": Path(tmp) / "test.db", "NAP_DU_LIEU_MAU": True})
             dv = app.extensions["nha_sach_cua_hang"]
             ql = app.extensions["nha_sach_quan_ly"]
-            k = dv.dang_ky("An", "an@example.invalid", "0901234567", "mat-khau", "mat-khau")
+            k = dv.dang_ky("An", "an@example.invalid", "0901234567", "mat-khau", "mat-khau", dia_chi="123 Duong Le Loi")
             don = dv.dat_hang(
                 {1: 1}, dict(ho_ten="An", dien_thoai="0901234567", dia_chi="Huế", phuong_thuc="cod"),
                 "kiem-thu-huy-don-000001", ma_khach=k.ma,
@@ -206,7 +209,7 @@ class TestNghiepVuNangCao(unittest.TestCase):
             c.post("/quan-ly/dang-nhap", data={"csrf": "kiem-csv", "mat_khau": "admin"})
             rows = list(csv.reader(StringIO(c.get("/quan-ly/xuat/don.csv").data.decode("utf-8-sig"))))
             self.assertIn("Hoàn thành", {row[4] for row in rows[1:]})
-            self.assertTrue(all(row[5] == "Trả tiền khi nhận hàng" for row in rows[1:]))
+            self.assertEqual({row[5] for row in rows[1:]}, {"Trả tiền khi nhận hàng", "Chuyển khoản"})
             self.assertRegex(rows[1][10], r"^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$")
             self.assertEqual(rows[1][2], '="0900000000"')
             doanh_thu = c.get("/quan-ly/xuat/doanh-thu.csv").data.decode("utf-8-sig")
@@ -237,8 +240,8 @@ class TestNghiepVuNangCao(unittest.TestCase):
             ql = app.extensions["nha_sach_quan_ly"]
             don = ql.lay_don(16)
             huy = guest.post(f"/don/{don.ma_tra_cuu}/huy", data=dict(csrf=csrf, xac_nhan=1))
-            self.assertEqual(huy.location, f"/tra-cuu?ma={don.ma_tra_cuu}")
-            self.assertEqual(ql.lay_don(don.ma).trang_thai.value, "cho_xac_nhan")
+            self.assertEqual(huy.location, f"/dang-nhap?tiep=/don/{don.ma_tra_cuu}")
+            self.assertEqual(ql.lay_don(don.ma).trang_thai, don.trang_thai)
             guest.post("/gio/them", data=dict(csrf=csrf, ma=1))
             ql.xoa_sach(1)
             with template_rendered.connected_to(self.ghi_template, app):
@@ -267,7 +270,7 @@ class TestNghiepVuNangCao(unittest.TestCase):
                 self.assertEqual(c.get("/kiem-500").status_code, 500)
                 self.assertEqual(self.ngu_canh[-1]["ma_loi"], 500)
 
-    def test_dang_xuat_vo_hieu_nonce_va_tra_cuu_gioi_han(self):
+    def test_dang_xuat_vo_hieu_nonce_va_dang_nhap_gioi_han(self):
         with TemporaryDirectory() as tmp:
             app = create_app({"NHA_SACH_DB": Path(tmp) / "test.db", "NAP_DU_LIEU_MAU": True})
             c = app.test_client()
@@ -283,7 +286,7 @@ class TestNghiepVuNangCao(unittest.TestCase):
                 ss["quan_ly"] = nonce
                 ss["csrf"] = token
             self.assertEqual(c.get("/quan-ly/").location, "/quan-ly/dang-nhap")
-            form = {"csrf": token, "ma": "ZZZZ0000", "dien_thoai": "0901111111"}
+            form = {"csrf": token, "email": "sai@example.test", "mat_khau": "sai"}
             for _ in range(5):
-                self.assertEqual(c.post("/tra-cuu", data=form).status_code, 200)
-            self.assertEqual(c.post("/tra-cuu", data=form).status_code, 429)
+                self.assertEqual(c.post("/dang-nhap", data=form).status_code, 200)
+            self.assertEqual(c.post("/dang-nhap", data=form).status_code, 429)

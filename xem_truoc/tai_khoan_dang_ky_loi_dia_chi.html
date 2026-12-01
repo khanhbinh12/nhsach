@@ -3,29 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Đơn hàng của tôi — Nhà Sách Tri Thức</title>
+  <title>Đăng ký tài khoản — Nhà Sách Tri Thức</title>
   <link rel="stylesheet" href="../static/css/giao_dien.css">
   
 </head>
 <body data-csrf="xem-truoc-csrf-token">
-  <a class="bo-qua-noi-dung" href="#noi-dung-chinh">Bỏ qua đến nội dung chính</a>
   
-  <div class="dai-tien-ich">
-    <div class="khung dai-tien-ich__noi">
-      <div class="dai-tien-ich__tin">
-        <span>Miễn phí giao hàng cho đơn từ 300.000 đ</span>
-        <span class="dai-tien-ich__cham dai-tien-ich__cham-an">•</span>
-        <span class="dai-tien-ich__cham-an">Thanh toán khi nhận hàng hoặc mã QR tiện lợi</span>
-      </div>
-      <div class="dai-tien-ich__link">
-        <a href="/tra-cuu" class="dai-tien-ich__tra-cuu">Tra cứu đơn</a>
-        <a href="/sach" class="dai-tien-ich__link-an">Tất cả sách</a>
-        
-          <a href="/quan-ly/dang-nhap" class="dai-tien-ich__link-an">Quản lý</a>
-        
-      </div>
-    </div>
-  </div>
+  
+  <a class="bo-qua-noi-dung" href="#noi-dung-chinh">Bỏ qua đến nội dung chính</a>
 
   
   <div class="dau-trang">
@@ -45,25 +30,26 @@
         </a>
 
         <div class="hanh-dong-dau">
-          <a href="/gio" class="nut-gio" aria-label="Giỏ hàng hiện có 0 sản phẩm">
+          <a href="/gio" class="nut-gio" aria-label="Giỏ hàng hiện có 2 sản phẩm">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M6 8h12l-1.1 11.2a1.8 1.8 0 0 1-1.8 1.6H8.9a1.8 1.8 0 0 1-1.8-1.6L6 8Z"/>
               <path d="M9 8V6a3 3 0 0 1 6 0v2"/>
             </svg>
             <span class="nut-gio__chu">Giỏ hàng</span>
-            <span class="nut-gio__dem nut-gio__dem--rong">0</span>
+            <span class="nut-gio__dem">2</span>
           </a>
 
           <div class="tai-khoan-cum">
             
-              <a href="/tai-khoan" class="tai-khoan-the" title="Đơn hàng của Nguyễn Minh Anh">
-                <span class="tai-khoan-the__avt">N</span>
-                <span class="tai-khoan-the__ten">Nguyễn Minh Anh</span>
+              <a href="/dang-nhap" class="nut nut--phu nut--nho tai-khoan-cum__desktop">Đăng nhập</a>
+              <a href="/dang-ky" class="nut nut--chinh nut--nho tai-khoan-cum__desktop">Đăng ký</a>
+              <a href="/dang-nhap" class="nut nut--phu nut--nho tai-khoan-cum__mobile" aria-label="Tài khoản">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="8" r="4"/>
+                  <path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>
+                </svg>
+                <span>Tài khoản</span>
               </a>
-              <form class="form-inline" method="post" action="/dang-xuat">
-                <input type="hidden" name="csrf" value="xem-truoc-csrf-token">
-                <button type="submit" class="nut nut--nhe nut--nho">Thoát</button>
-              </form>
             
           </div>
         </div>
@@ -92,8 +78,6 @@
     <nav class="thanh-danh-muc" aria-label="Thể loại sách">
       <div class="khung thanh-danh-muc__cuon" data-cuon-ngang>
         <ul class="menu-danh-muc">
-          
-          
           
           <li class="menu-danh-muc__muc">
             <a href="/sach" class="menu-danh-muc__link menu-danh-muc__link--tat-ca">
@@ -174,196 +158,106 @@
   
     
     
+      <div class="khung vung-thong-bao" role="status" aria-live="polite">
+        
+          <div class="thong-bao thong-bao--loi">
+            
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 8v5M12 16h.01"/>
+              </svg>
+            
+            <span>Địa chỉ giao hàng cần ít nhất 10 ký tự.</span>
+          </div>
+        
+      </div>
+    
   
 
   <main id="noi-dung-chinh" class="noi-dung-chinh" tabindex="-1">
     
 
 
-<div class="khung trang-con">
-  <nav class="duong-dan" aria-label="Đường dẫn">
-    <a href="/">Trang chủ</a>
-    <span class="duong-dan__ngan" aria-hidden="true">/</span>
-    <span class="duong-dan__hien-tai">Tài khoản &amp; Đơn hàng</span>
-  </nav>
 
-  
-    <section class="the-ho-so" aria-label="Thông tin tài khoản">
-      <div class="the-ho-so__nguoi">
-        <span class="the-ho-so__avt" aria-hidden="true">N</span>
-        <div>
-          <h1 class="the-ho-so__ten">Nguyễn Minh Anh</h1>
-          <p class="the-ho-so__phu">
-            minhanh@example.com
-             • 0909 123 456
-          </p>
-          
-            <p class="the-ho-so__phu">45 Lý Tự Trọng, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh</p>
-          
+<div class="khung trang-con">
+  <div class="khung-giua khung-giua--rong">
+    <section class="the-xac-thuc" aria-labelledby="tieu-de-dang-ky">
+      <div class="the-xac-thuc__dau">
+        <div class="the-xac-thuc__icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M19 8v6M22 11h-6"/>
+          </svg>
         </div>
+        <h1 id="tieu-de-dang-ky" class="tieu-de-trang" style="font-size: 1.55rem;">Tạo tài khoản mới</h1>
+        <p class="phu-de-trang">Lưu sẵn địa chỉ giao hàng, theo dõi đơn mua và gửi đánh giá sách.</p>
       </div>
 
-      <form class="form-inline" method="post" action="/dang-xuat">
+      <form method="post" action="/dang-ky" data-dang-xu-ly>
         <input type="hidden" name="csrf" value="xem-truoc-csrf-token">
-        <button type="submit" class="nut nut--phu">Đăng xuất</button>
-      </form>
-    </section>
+        <input type="hidden" name="tiep" value="/dat-hang">
 
-    <section class="hop-trang" style="margin-bottom: 24px;" aria-labelledby="tieu-de-sua-ho-so">
-      <h2 id="tieu-de-sua-ho-so" class="hop-trang__tieu-de">Thông tin giao hàng mặc định</h2>
-      <form method="post" action="/tai-khoan/ho-so" data-dang-xu-ly>
-        <input type="hidden" name="csrf" value="xem-truoc-csrf-token">
-        <div class="luoi-form-2">
-          <div class="truong">
-            <label class="truong__nhan" for="hs-ho-ten">Họ và tên <span class="truong__bat-buoc">*</span></label>
-            <input id="hs-ho-ten" class="o-nhap" type="text" name="ho_ten" required autocomplete="name"
-                   value="Nguyễn Minh Anh"
-                   >
-            
-          </div>
-          <div class="truong">
-            <label class="truong__nhan" for="hs-dien-thoai">Số điện thoại <span class="truong__bat-buoc">*</span></label>
-            <input id="hs-dien-thoai" class="o-nhap" type="tel" name="dien_thoai" required autocomplete="tel" inputmode="tel"
-                   value="0909 123 456"
-                   >
-            
-          </div>
-        </div>
         <div class="truong">
-          <label class="truong__nhan" for="hs-dia-chi">Địa chỉ giao hàng mặc định</label>
-          <input id="hs-dia-chi" class="o-nhap" type="text" name="dia_chi" autocomplete="street-address"
-                 value="45 Lý Tự Trọng, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh"
-                 placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố"
+          <label class="truong__nhan" for="dk-ho-ten">Họ và tên <span class="truong__bat-buoc">*</span></label>
+          <input id="dk-ho-ten" class="o-nhap" type="text" name="ho_ten" required autocomplete="name"
+                 value="Trần Gia Bảo" placeholder="Nguyễn Văn An"
                  >
           
         </div>
-        <button type="submit" class="nut nut--chinh" data-nhan-xu-ly="Đang lưu…">Lưu thông tin</button>
+
+        <div class="luoi-form-2">
+          <div class="truong">
+            <label class="truong__nhan" for="dk-email">Email <span class="truong__bat-buoc">*</span></label>
+            <input id="dk-email" class="o-nhap" type="email" name="email" required autocomplete="email" inputmode="email"
+                   value="giabao@example.com" placeholder="ban@email.com"
+                   >
+            
+          </div>
+          <div class="truong">
+            <label class="truong__nhan" for="dk-dien-thoai">Số điện thoại <span class="truong__bat-buoc">*</span></label>
+            <input id="dk-dien-thoai" class="o-nhap" type="tel" name="dien_thoai" required autocomplete="tel" inputmode="tel"
+                   value="0912 888 999" placeholder="0901 234 567"
+                   >
+            
+          </div>
+        </div>
+
+        <div class="truong">
+          <label class="truong__nhan" for="dk-dia-chi">Địa chỉ giao hàng <span class="truong__bat-buoc">*</span></label>
+          <input id="dk-dia-chi" class="o-nhap o-nhap--loi" type="text" name="dia_chi" required minlength="10" autocomplete="street-address"
+                 value="Quận 1" placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố"
+                 aria-invalid="true" aria-describedby="loi-dk-dia-chi">
+          
+            <p id="loi-dk-dia-chi" class="truong__loi" role="alert">Địa chỉ giao hàng cần ít nhất 10 ký tự.</p>
+          
+        </div>
+
+        <div class="luoi-form-2" style="margin-bottom: 20px;">
+          <div class="truong">
+            <label class="truong__nhan" for="dk-mat-khau">Mật khẩu <span class="truong__bat-buoc">*</span></label>
+            <input id="dk-mat-khau" class="o-nhap" type="password" name="mat_khau" required minlength="8" autocomplete="new-password"
+                   placeholder="Ít nhất 8 ký tự"
+                   >
+            
+          </div>
+          <div class="truong">
+            <label class="truong__nhan" for="dk-mat-khau-lai">Nhập lại mật khẩu <span class="truong__bat-buoc">*</span></label>
+            <input id="dk-mat-khau-lai" class="o-nhap" type="password" name="mat_khau_lai" required minlength="8" autocomplete="new-password"
+                   placeholder="Gõ lại mật khẩu"
+                   >
+            
+          </div>
+        </div>
+
+        <button type="submit" class="nut nut--chinh nut--lon nut--rong" data-nhan-xu-ly="Đang xử lý…">Đăng ký tài khoản</button>
       </form>
+
+      <div class="the-xac-thuc__chan">
+        Đã có tài khoản? <a href="/dang-nhap?tiep=/dat-hang">Đăng nhập ngay</a>
+      </div>
     </section>
-  
-
-  <div class="dau-muc" style="margin-bottom: 16px;">
-    <div>
-      <h2 class="dau-muc__tieu-de">Lịch sử đơn hàng (3)</h2>
-      <p class="dau-muc__phu">Bấm vào từng đơn để xem tiến độ giao hàng, mã QR hoặc hủy đơn khi chưa giao.</p>
-    </div>
-    <a href="/sach" class="xem-them">Mua thêm sách &rarr;</a>
   </div>
-
-  
-    <div class="ds-don-khach">
-      
-        
-        <article class="the-don-khach">
-          <div class="the-don-khach__dau">
-            <div>
-              <a href="/don/K8M2P9Q4" class="the-don-khach__ma">#K8M2P9Q4</a>
-              <span class="the-don-khach__ngay">24/11/2026 17:35</span>
-            </div>
-            <div class="cum-nhan-don">
-              
-                <span class="nhan nhan--canh-bao">Chờ xác nhận</span>
-              
-
-              
-                <span class="nhan nhan--trung-tinh">Chưa thanh toán</span>
-              
-            </div>
-          </div>
-
-          <div class="the-don-khach__muc">
-            
-              <div>• <strong>Nietzsche - Cuộc Đời Và Triết Lý</strong> × 2 (158.000 đ)</div>
-            
-              <div>• <strong>Sapiens: Lược sử loài người</strong> × 1 (185.000 đ)</div>
-            
-            
-          </div>
-
-          <div class="the-don-khach__chan">
-            <div style="font-size: 0.86rem; color: var(--chu-phu);">
-              Chuyển khoản • Tổng tiền: <span class="the-don-khach__tong">308.700 đ</span>
-            </div>
-            <a href="/don/K8M2P9Q4" class="nut nut--vien-nhan nut--nho">Xem chi tiết &rarr;</a>
-          </div>
-        </article>
-      
-        
-        <article class="the-don-khach">
-          <div class="the-don-khach__dau">
-            <div>
-              <a href="/don/H3T7W1N5" class="the-don-khach__ma">#H3T7W1N5</a>
-              <span class="the-don-khach__ngay">19/11/2026 18:00</span>
-            </div>
-            <div class="cum-nhan-don">
-              
-                <span class="nhan nhan--tot">Hoàn thành</span>
-              
-
-              
-                <span class="nhan nhan--tot">Đã thanh toán</span>
-                
-              
-            </div>
-          </div>
-
-          <div class="the-don-khach__muc">
-            
-              <div>• <strong>Cho tôi xin một vé đi tuổi thơ</strong> × 1 (75.000 đ)</div>
-            
-              <div>• <strong>Nhà giả kim</strong> × 1 (69.000 đ)</div>
-            
-            
-          </div>
-
-          <div class="the-don-khach__chan">
-            <div style="font-size: 0.86rem; color: var(--chu-phu);">
-              Trả tiền khi nhận hàng • Tổng tiền: <span class="the-don-khach__tong">169.000 đ</span>
-            </div>
-            <a href="/don/H3T7W1N5" class="nut nut--vien-nhan nut--nho">Xem chi tiết &rarr;</a>
-          </div>
-        </article>
-      
-        
-        <article class="the-don-khach">
-          <div class="the-don-khach__dau">
-            <div>
-              <a href="/don/R5V8C2X9" class="the-don-khach__ma">#R5V8C2X9</a>
-              <span class="the-don-khach__ngay">17/11/2026 18:00</span>
-            </div>
-            <div class="cum-nhan-don">
-              
-                <span class="nhan nhan--loi">Đã hủy</span>
-              
-
-              
-                <span class="nhan nhan--tot">Đã thanh toán</span>
-                
-                  
-                    <span class="nhan nhan--thong-tin">Đã hoàn tiền</span>
-                  
-                
-              
-            </div>
-          </div>
-
-          <div class="the-don-khach__muc">
-            
-              <div>• <strong>Mắt biếc</strong> × 2 (190.000 đ)</div>
-            
-            
-          </div>
-
-          <div class="the-don-khach__chan">
-            <div style="font-size: 0.86rem; color: var(--chu-phu);">
-              Chuyển khoản • Tổng tiền: <span class="the-don-khach__tong">215.000 đ</span>
-            </div>
-            <a href="/don/R5V8C2X9" class="nut nut--vien-nhan nut--nho">Xem chi tiết &rarr;</a>
-          </div>
-        </article>
-      
-    </div>
-  
 </div>
 
   </main>
@@ -386,7 +280,7 @@
           </span>
         </a>
         <p class="chan-trang__gioi-thieu">
-          Tuyển chọn sách bản quyền đa dạng thể loại từ văn học, kinh tế, kỹ năng đến thiếu nhi. Đặt nhanh không cần tài khoản, giao tận tay toàn quốc.
+          Tuyển chọn sách bản quyền đa dạng thể loại từ văn học, kinh tế, kỹ năng đến thiếu nhi. Đặt sách dễ dàng, theo dõi đơn trong tài khoản và giao tận tay toàn quốc.
         </p>
       </div>
 
@@ -416,9 +310,9 @@
           <li><a href="/sach?sap_xep=ban_chay">Sách bán chạy nhất</a></li>
           <li><a href="/sach?giam_gia=1&sap_xep=giam_sau">Sách đang ưu đãi</a></li>
           <li><a href="/gio">Giỏ hàng của bạn</a></li>
-          <li><a href="/tra-cuu">Tra cứu đơn hàng</a></li>
+          <li><a href="/tai-khoan/don-hang">Đơn hàng của tôi</a></li>
           
-            <li><a href="/tai-khoan">Đơn hàng của tôi</a></li>
+            <li><a href="/dang-nhap">Đăng nhập / Đăng ký</a></li>
           
           
             <li><a href="/quan-ly/dang-nhap">Quản lý nhà sách</a></li>

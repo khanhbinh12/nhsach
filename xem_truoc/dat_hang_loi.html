@@ -8,24 +8,9 @@
   
 </head>
 <body data-csrf="xem-truoc-csrf-token">
-  <a class="bo-qua-noi-dung" href="#noi-dung-chinh">Bỏ qua đến nội dung chính</a>
   
-  <div class="dai-tien-ich">
-    <div class="khung dai-tien-ich__noi">
-      <div class="dai-tien-ich__tin">
-        <span>Miễn phí giao hàng cho đơn từ 300.000 đ</span>
-        <span class="dai-tien-ich__cham dai-tien-ich__cham-an">•</span>
-        <span class="dai-tien-ich__cham-an">Thanh toán khi nhận hàng hoặc mã QR tiện lợi</span>
-      </div>
-      <div class="dai-tien-ich__link">
-        <a href="/tra-cuu" class="dai-tien-ich__tra-cuu">Tra cứu đơn</a>
-        <a href="/sach" class="dai-tien-ich__link-an">Tất cả sách</a>
-        
-          <a href="/quan-ly/dang-nhap" class="dai-tien-ich__link-an">Quản lý</a>
-        
-      </div>
-    </div>
-  </div>
+  
+  <a class="bo-qua-noi-dung" href="#noi-dung-chinh">Bỏ qua đến nội dung chính</a>
 
   
   <div class="dau-trang">
@@ -56,14 +41,42 @@
 
           <div class="tai-khoan-cum">
             
-              <a href="/tai-khoan" class="tai-khoan-the" title="Đơn hàng của Nguyễn Minh Anh">
-                <span class="tai-khoan-the__avt">N</span>
-                <span class="tai-khoan-the__ten">Nguyễn Minh Anh</span>
-              </a>
-              <form class="form-inline" method="post" action="/dang-xuat">
-                <input type="hidden" name="csrf" value="xem-truoc-csrf-token">
-                <button type="submit" class="nut nut--nhe nut--nho">Thoát</button>
-              </form>
+              
+              
+              <details class="menu-tk">
+                <summary class="tai-khoan-the menu-tk__nut"
+                         aria-label="Tài khoản Nguyễn Minh Anh, 2 đơn đang xử lý">
+                  <span class="menu-tk__avt-boc" aria-hidden="true">
+                    <span class="tai-khoan-the__avt">N</span>
+                    
+                      <span class="menu-tk__cham"></span>
+                    
+                  </span>
+                  <span class="tai-khoan-the__ten">Nguyễn Minh Anh</span>
+                  <svg class="menu-tk__mui-ten" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"/>
+                  </svg>
+                </summary>
+                <div class="menu-tk__bang">
+                  <a href="/tai-khoan"
+                     class="menu-tk__muc"
+                     >
+                    Tài khoản của tôi
+                  </a>
+                  <a href="/tai-khoan/don-hang"
+                     class="menu-tk__muc"
+                     >
+                    <span>Đơn mua</span>
+                    
+                      <span class="menu-tk__dem">2</span>
+                    
+                  </a>
+                  <form class="menu-tk__form" method="post" action="/dang-xuat">
+                    <input type="hidden" name="csrf" value="xem-truoc-csrf-token">
+                    <button type="submit" class="menu-tk__muc menu-tk__muc--thoat">Đăng xuất</button>
+                  </form>
+                </div>
+              </details>
             
           </div>
         </div>
@@ -92,8 +105,6 @@
     <nav class="thanh-danh-muc" aria-label="Thể loại sách">
       <div class="khung thanh-danh-muc__cuon" data-cuon-ngang>
         <ul class="menu-danh-muc">
-          
-          
           
           <li class="menu-danh-muc__muc">
             <a href="/sach" class="menu-danh-muc__link menu-danh-muc__link--tat-ca">
@@ -183,6 +194,12 @@
 
 
 
+
+
+
+
+
+
 <div class="khung trang-con">
   <nav class="duong-dan" aria-label="Đường dẫn">
     <a href="/">Trang chủ</a>
@@ -195,7 +212,7 @@
   <h1 class="tieu-de-trang" style="margin-bottom: 6px;">Thông tin đặt hàng</h1>
   <p class="phu-de-trang" style="margin-bottom: 20px;">
     
-      Đang đặt dưới tài khoản <strong>Nguyễn Minh Anh</strong> — đơn hàng sẽ tự lưu trong mục Đơn của tôi.
+    Đang đặt dưới tài khoản <strong>Nguyễn Minh Anh</strong> — đơn hàng sẽ tự lưu trong mục <a href="/tai-khoan/don-hang" style="color: var(--nhan); font-weight: 700;">Đơn hàng của tôi</a>.
     
   </p>
 
@@ -217,38 +234,63 @@
         <input type="hidden" name="csrf" value="xem-truoc-csrf-token">
         <input type="hidden" name="ma_thao_tac" value="op-dat-hang-mau-02">
 
-        <h2 class="hop-trang__tieu-de">1. Địa chỉ nhận sách</h2>
-        <div class="luoi-form-2">
-          <div class="truong">
-            <label class="truong__nhan" for="ho-ten">Họ và tên <span class="truong__bat-buoc">*</span></label>
-            <input id="ho-ten" class="o-nhap" type="text" name="ho_ten" required autocomplete="name"
-                   value="Nguyễn Minh Anh" placeholder="Nguyễn Văn An"
-                   >
+        <h2 class="hop-trang__tieu-de">1. Giao tới</h2>
+        <div class="the-giao-toi">
+          <div class="the-giao-toi__dau">
+            <div class="the-giao-toi__nguoi">
+              <strong>Nguyễn Minh Anh</strong>
+              
+                <span class="the-giao-toi__cham" aria-hidden="true">•</span>
+                <span>123</span>
+              
+            </div>
+            
+              <p class="the-giao-toi__dia-chi">Q1</p>
             
           </div>
-          <div class="truong">
-            <label class="truong__nhan" for="dien-thoai">Số điện thoại <span class="truong__bat-buoc">*</span></label>
-            <input id="dien-thoai" class="o-nhap o-nhap--loi" type="tel" name="dien_thoai" required autocomplete="tel" inputmode="tel"
-                   value="123" placeholder="0901 234 567"
-                   aria-invalid="true" aria-describedby="loi-dien-thoai">
-            
-              <p id="loi-dien-thoai" class="truong__loi" role="alert">Nhập số điện thoại Việt Nam gồm 10 chữ số.</p>
-            
-          </div>
-        </div>
 
-        <div class="truong">
-          <label class="truong__nhan" for="dia-chi">Địa chỉ giao hàng <span class="truong__bat-buoc">*</span></label>
-          <input id="dia-chi" class="o-nhap" type="text" name="dia_chi" required autocomplete="street-address"
-                 value="45 Lý Tự Trọng, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh" placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố"
-                 >
-          
+          <details class="doi-giao-toi" open>
+            <summary class="doi-giao-toi__nut">
+              <span class="doi-giao-toi__nhan-mo">Đổi</span>
+              <span class="doi-giao-toi__nhan-dong">Thu gọn</span>
+            </summary>
+            <div class="doi-giao-toi__form">
+              <div class="luoi-form-2">
+                <div class="truong">
+                  <label class="truong__nhan" for="ho-ten">Họ và tên <span class="truong__bat-buoc">*</span></label>
+                  <input id="ho-ten" class="o-nhap" type="text" name="ho_ten" autocomplete="name"
+                         value="Nguyễn Minh Anh" placeholder="Nguyễn Văn An"
+                         >
+                  
+                </div>
+                <div class="truong">
+                  <label class="truong__nhan" for="dien-thoai">Số điện thoại <span class="truong__bat-buoc">*</span></label>
+                  <input id="dien-thoai" class="o-nhap o-nhap--loi" type="tel" name="dien_thoai" autocomplete="tel" inputmode="tel"
+                         value="123" placeholder="0901 234 567"
+                         aria-invalid="true" aria-describedby="loi-dien-thoai">
+                  
+                    <p id="loi-dien-thoai" class="truong__loi" role="alert">Nhập số điện thoại Việt Nam gồm 10 chữ số.</p>
+                  
+                </div>
+              </div>
+
+              <div class="truong" style="margin-bottom: 0;">
+                <label class="truong__nhan" for="dia-chi">Địa chỉ giao hàng <span class="truong__bat-buoc">*</span></label>
+                <input id="dia-chi" class="o-nhap o-nhap--loi" type="text" name="dia_chi" autocomplete="street-address"
+                       value="Q1" placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố"
+                       aria-invalid="true" aria-describedby="loi-dia-chi">
+                
+                  <p id="loi-dia-chi" class="truong__loi" role="alert">Địa chỉ giao hàng cần ít nhất 10 ký tự.</p>
+                
+              </div>
+            </div>
+          </details>
         </div>
 
         <div class="truong" style="margin-bottom: 24px;">
           <label class="truong__nhan" for="ghi-chu">Ghi chú giao hàng (không bắt buộc)</label>
           <textarea id="ghi-chu" class="o-van-ban" name="ghi_chu"
-                    placeholder="Ví dụ: giao giờ hành chính, gọi trước khi đến...">Giao buổi chiều</textarea>
+                    placeholder="Ví dụ: giao giờ hành chính, gọi trước khi đến..."></textarea>
         </div>
 
         <h2 class="hop-trang__tieu-de">2. Phương thức thanh toán</h2>
@@ -288,7 +330,7 @@
         </div>
 
         <button type="submit" class="nut nut--chinh nut--lon nut--rong" name="hanh_dong" value="dat" data-nhan-xu-ly="Đang xử lý…">
-          Xác nhận đặt hàng — 308.700 đ
+          Đặt hàng — 308.700 đ
         </button>
       </form>
 
@@ -390,7 +432,7 @@
           </span>
         </a>
         <p class="chan-trang__gioi-thieu">
-          Tuyển chọn sách bản quyền đa dạng thể loại từ văn học, kinh tế, kỹ năng đến thiếu nhi. Đặt nhanh không cần tài khoản, giao tận tay toàn quốc.
+          Tuyển chọn sách bản quyền đa dạng thể loại từ văn học, kinh tế, kỹ năng đến thiếu nhi. Đặt sách dễ dàng, theo dõi đơn trong tài khoản và giao tận tay toàn quốc.
         </p>
       </div>
 
@@ -420,9 +462,9 @@
           <li><a href="/sach?sap_xep=ban_chay">Sách bán chạy nhất</a></li>
           <li><a href="/sach?giam_gia=1&sap_xep=giam_sau">Sách đang ưu đãi</a></li>
           <li><a href="/gio">Giỏ hàng của bạn</a></li>
-          <li><a href="/tra-cuu">Tra cứu đơn hàng</a></li>
+          <li><a href="/tai-khoan/don-hang">Đơn hàng của tôi</a></li>
           
-            <li><a href="/tai-khoan">Đơn hàng của tôi</a></li>
+            <li><a href="/tai-khoan">Tài khoản của tôi</a></li>
           
           
             <li><a href="/quan-ly/dang-nhap">Quản lý nhà sách</a></li>

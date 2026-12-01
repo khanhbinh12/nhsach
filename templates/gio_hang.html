@@ -172,6 +172,9 @@
           <a href="/dat-hang" class="nut nut--chinh nut--lon nut--rong" style="margin-bottom: 10px;">
             Tiến hành đặt hàng &rarr;
           </a>
+          {% if not khach %}
+            <a href="/dat-hang?vang_lai=1" class="nut nut--phu nut--rong" style="margin-bottom: 10px;">Mua không cần đăng nhập</a>
+          {% endif %}
         {% endif %}
         <a href="/sach" class="nut nut--phu nut--rong">Tiếp tục chọn sách</a>
       </aside>

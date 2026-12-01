@@ -16,7 +16,7 @@ class TestQr(unittest.TestCase):
 
     def test_svg_demo_va_khong_hien_sau_khi_huy(self):
         don = SimpleNamespace(
-            phuong_thuc=PhuongThuc.CHUYEN_KHOAN, trang_thai=TrangThaiDon.CHO_XAC_NHAN,
+            phuong_thuc=PhuongThuc.CHUYEN_KHOAN, trang_thai=TrangThaiDon.CHO_THANH_TOAN,
             da_thanh_toan=False, ma_tra_cuu="D0000001", tong=120000,
         )
         svg, thong_tin = thong_tin_qr(don, {})

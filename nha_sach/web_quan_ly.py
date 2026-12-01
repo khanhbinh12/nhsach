@@ -7,7 +7,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, session, url_for
 
 from .anh_bia import luu_anh_bia
-from .loi import KhongTimThay, LoiNghiepVu
+from .loi import KhongTimThay, LoiNghiepVu, LoiTruong
 from .xuat import dong_don, tao_csv
 from .phien import GioiHanThu
 
@@ -63,6 +63,26 @@ def tong_quan():
         flash("Đang dùng mật khẩu mặc định.", "loi")
     return render_template("quan_ly/tong_quan.html", **dich_vu.tong_quan())
 
+@bp.route("/tu-dong", methods=["GET", "POST"])
+def tu_dong():
+    trang = dich_vu.trang_tu_dong()
+    loi_truong = {}
+    if request.method == "POST":
+        nhap = {ten: request.form.get(ten, "") for ten in trang["cai_dat"]}
+        nhap["bat"] = nhap["bat"] in ("1", "on", "true")
+        try:
+            so_don = dich_vu.luu_cai_dat_tu_dong(nhap)
+        except LoiTruong as exc:
+            loi_truong = exc.loi_truong
+            trang["cai_dat"] = nhap
+        else:
+            flash("Đã lưu cài đặt tự động.", "tot")
+            if so_don is not None and so_don > 0:
+                flash(f"{so_don} đơn sẽ được tự chuyển/hủy ở lần chạy tới.", "loi")
+            return redirect(url_for("quan_ly.tu_dong"))
+    return render_template("quan_ly/tu_dong.html", loi_truong=loi_truong, **trang), 400 if loi_truong else 200
+
+
 @bp.get("/don")
 def danh_sach_don():
     try:
@@ -108,6 +128,7 @@ def da_thanh_toan(ma):
         flash("Đã xác nhận thanh toán.", "tot")
     except LoiNghiepVu as exc:
         flash(str(exc), "loi")
+    dich_vu.chay(gioi_han=True)
     return redirect(url_for("quan_ly.chi_tiet_don", ma=ma))
 
 @bp.get("/don/<int:ma>/hoa-don")

@@ -10,7 +10,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 
-Mở `http://127.0.0.1:5000`. Lần đầu chạy, ứng dụng nạp 50 đầu sách thuộc 14 thể loại, đơn mẫu và 20 review (6 bài đã duyệt). Vào `/quan-ly/dang-nhap` với mật khẩu thử `admin`. Khách có thể tự đăng ký hoặc mua nhanh không cần tài khoản.
+Mở `http://127.0.0.1:5000`. Lần đầu chạy, ứng dụng nạp danh mục sách, đơn và bài review mẫu. Vào `/quan-ly/dang-nhap` với mật khẩu thử `admin`. Khách có thể tự đăng ký hoặc mua nhanh không cần tài khoản.
 
 | Biến môi trường | Tác dụng |
 |---|---|
@@ -28,9 +28,9 @@ Mật khẩu mặc định phục vụ trình diễn trên localhost. Bộ đế
 
 ## Kịch bản demo 5 phút
 
-1. Ở trang chủ, gõ `de men` và chọn sách trong gợi ý. Bấm **Mua ngay**, tăng giỏ lên hai cuốn nếu cần, rồi áp mã `CHAOHE`. Kiểm tra thông tin đã nhập vẫn còn, đặt hàng và lưu mã tra cứu. Mở cửa sổ riêng để tra bằng mã đơn và số điện thoại.
+1. Ở trang chủ, gõ `de men` và chọn sách trong gợi ý. Bấm **Mua ngay**, tăng giỏ lên hai cuốn nếu cần, rồi áp mã `CHAOHE`. Trong giỏ hàng, chọn **Mua không cần đăng nhập**, điền thông tin giao hàng và đặt đơn. Sao chép liên kết theo dõi riêng rồi mở liên kết trong cửa sổ khác để xem lại đơn.
 2. Đăng ký một tài khoản khách, đăng nhập và mua một cuốn. Chọn chuyển khoản nếu muốn trình diễn bước xác nhận tiền bằng dữ liệu mô phỏng.
-3. Trong **Quản lý → Đơn hàng**, mở đơn, xác nhận tiền, chuyển trạng thái đến hoàn thành và mở hóa đơn. Tải CSV đơn hàng hoặc doanh thu từ trang quản lý.
+3. Trong **Quản lý → Đơn hàng**, phân biệt **Khách vãng lai** và **Khách có tài khoản**, mở đơn chuyển khoản, xác nhận đã nhận tiền để chuyển đơn sang **Đang giao** và mở hóa đơn. Tải CSV đơn hàng hoặc doanh thu từ trang quản lý.
 4. Quay lại tài khoản khách, mở cuốn vừa mua và gửi đánh giá sao. Trong **Quản lý → Review**, viết một bài nháp cho sách chưa có review hoặc duyệt một bài nháp mẫu, rồi tải lại trang chi tiết sách.
 
 Có thể nhập thêm review nháp cho các sách chưa có review từ JSON hoặc Markdown:

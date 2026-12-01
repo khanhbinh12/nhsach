@@ -69,6 +69,14 @@
           <span>Đơn hàng</span>
         </a>
 
+        <a href="/quan-ly/tu-dong" class="menu-ql__muc">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7v5l3 2"/>
+          </svg>
+          <span>Tự động xử lý</span>
+        </a>
+
         <a href="/quan-ly/khach-hang" class="menu-ql__muc">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
@@ -162,7 +170,7 @@
 
 <div class="cum-nhan-don" style="margin-bottom: 18px;">
   
-    <span class="nhan nhan--canh-bao">Đang chuẩn bị</span>
+    <span class="nhan nhan--thong-tin">Đang giao</span>
   
 
   <span class="nhan nhan--trung-tinh">Chuyển khoản</span>
@@ -251,7 +259,12 @@
       <div class="bang-ngan-hang" style="margin: 0;">
         <div class="bang-ngan-hang__dong">
           <span class="bang-ngan-hang__nhan">Họ và tên</span>
-          <span class="bang-ngan-hang__gia-tri">Trần Gia Bảo</span>
+          <span class="bang-ngan-hang__gia-tri">
+            Trần Gia Bảo
+            
+              <span class="nhan nhan--trung-tinh">Khách có tài khoản</span>
+            
+          </span>
         </div>
         <div class="bang-ngan-hang__dong">
           <span class="bang-ngan-hang__nhan">Số điện thoại</span>
@@ -286,9 +299,9 @@
           
             <form method="post" action="/quan-ly/don/100/trang-thai">
               <input type="hidden" name="csrf" value="xem-truoc-csrf-token">
-              <input type="hidden" name="trang_thai" value="dang_giao">
+              <input type="hidden" name="trang_thai" value="hoan_thanh">
               <button type="submit" class="nut nut--chinh nut--rong">
-                Chuyển sang: Đang giao hàng &rarr;
+                Chuyển sang: Hoàn thành &rarr;
               </button>
             </form>
           

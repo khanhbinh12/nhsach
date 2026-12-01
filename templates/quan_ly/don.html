@@ -76,6 +76,11 @@
               <td>
                 <div style="font-weight: 600;">{{ d.ho_ten }}</div>
                 <div style="font-size: 0.8rem; color: var(--chu-phu);">{{ d.dien_thoai }}</div>
+                {% if d.ma_khach is none %}
+                  <span class="nhan nhan--canh-bao">Khách vãng lai</span>
+                {% else %}
+                  <span class="nhan nhan--trung-tinh">Khách có tài khoản</span>
+                {% endif %}
               </td>
               <td style="white-space: nowrap; font-size: 0.86rem; color: var(--chu-phu);">{{ d.tao_luc | ngay }}</td>
               <td>

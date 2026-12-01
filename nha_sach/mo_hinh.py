@@ -1,7 +1,7 @@
 """Các đối tượng của cửa hàng, độc lập với Flask và nơi lưu dữ liệu."""
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, replace
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 import re
 import unicodedata
@@ -10,8 +10,7 @@ from .loi import LoiNghiepVu
 
 
 class TrangThaiDon(StrEnum):
-    CHO_XAC_NHAN = "cho_xac_nhan"
-    DANG_CHUAN_BI = "dang_chuan_bi"
+    CHO_THANH_TOAN = "cho_thanh_toan"
     DANG_GIAO = "dang_giao"
     HOAN_THANH = "hoan_thanh"
     DA_HUY = "da_huy"
@@ -19,8 +18,7 @@ class TrangThaiDon(StrEnum):
     @property
     def nhan(self):
         return {
-            self.CHO_XAC_NHAN: "Chờ xác nhận",
-            self.DANG_CHUAN_BI: "Đang chuẩn bị",
+            self.CHO_THANH_TOAN: "Chờ thanh toán",
             self.DANG_GIAO: "Đang giao",
             self.HOAN_THANH: "Hoàn thành",
             self.DA_HUY: "Đã hủy",
@@ -28,9 +26,8 @@ class TrangThaiDon(StrEnum):
 
     def buoc_tiep(self):
         return {
-            self.CHO_XAC_NHAN: (self.DANG_CHUAN_BI, self.DA_HUY),
-            self.DANG_CHUAN_BI: (self.DANG_GIAO, self.DA_HUY),
-            self.DANG_GIAO: (self.HOAN_THANH,),
+            self.CHO_THANH_TOAN: (self.DANG_GIAO, self.DA_HUY),
+            self.DANG_GIAO: (self.HOAN_THANH, self.DA_HUY),
         }.get(self, ())
 
 
@@ -257,6 +254,7 @@ class DonHang:
     tao_luc: datetime
     cap_nhat_luc: datetime
     muc: list[MucDon] = field(default_factory=list)
+    tu_huy_qua_han: bool = False
 
     def buoc_hop_le(self):
         return tuple(
@@ -265,16 +263,21 @@ class DonHang:
             or chinh_sach_thanh_toan(self.phuong_thuc).duoc_giao(self.da_thanh_toan)
         )
 
-    def khach_co_the_huy(self):
-        return not self.da_thanh_toan and TrangThaiDon.DA_HUY in self.buoc_hop_le()
+    def huy_con_lai(self, luc, phut_khach_huy):
+        if self.da_thanh_toan or not chinh_sach_thanh_toan(self.phuong_thuc).duoc_giao(False) or self.trang_thai != TrangThaiDon.DANG_GIAO:
+            return None
+        return max(timedelta(0), self.tao_luc + timedelta(minutes=phut_khach_huy) - luc)
 
-    def chuyen_sang(self, trang_thai, *, da_hoan_tien=False, khach_huy=False):
+    def khach_co_the_huy(self, *, luc, phut_khach_huy):
+        if self.da_thanh_toan:
+            return False
+        return self.trang_thai == TrangThaiDon.CHO_THANH_TOAN or bool(self.huy_con_lai(luc, phut_khach_huy))
+
+    def chuyen_sang(self, trang_thai, *, da_hoan_tien=False):
         try:
             trang_thai = TrangThaiDon(trang_thai)
         except ValueError as exc:
             raise LoiNghiepVu("Trạng thái đơn không hợp lệ.") from exc
-        if khach_huy and (trang_thai != TrangThaiDon.DA_HUY or not self.khach_co_the_huy()):
-            raise LoiNghiepVu("Đơn hàng này không thể tự hủy.")
         if trang_thai not in self.buoc_hop_le():
             if trang_thai == TrangThaiDon.DANG_GIAO and trang_thai in self.trang_thai.buoc_tiep():
                 raise LoiNghiepVu("Hãy xác nhận đã nhận chuyển khoản trước khi giao.")

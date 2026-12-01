@@ -4,6 +4,7 @@
 
 {% block noi_dung %}
 {% set f = form or {} %}
+{% set tiep_val = f.get('tiep') or (request.args.get('tiep', '') if request is defined and request.args is defined else '') %}
 <div class="khung trang-con">
   <div class="khung-giua">
     <section class="the-xac-thuc" aria-labelledby="tieu-de-dang-nhap">
@@ -20,7 +21,6 @@
 
       <form method="post" action="/dang-nhap" data-dang-xu-ly>
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        {% set tiep_val = f.get('tiep') or (request.args.get('tiep', '') if request is defined and request.args is defined else '') %}
         {% if tiep_val %}
           <input type="hidden" name="tiep" value="{{ tiep_val }}">
         {% endif %}
@@ -39,12 +39,12 @@
 
         <button type="submit" class="nut nut--chinh nut--lon nut--rong" data-nhan-xu-ly="Đang xử lý…">Đăng nhập</button>
       </form>
+      {% if tiep_val == '/dat-hang' %}
+        <a class="nut nut--phu nut--rong" href="/dat-hang?vang_lai=1" style="margin-top: 12px;">Mua không cần đăng nhập</a>
+      {% endif %}
 
       <div class="the-xac-thuc__chan">
-        Chưa có tài khoản? <a href="/dang-ky">Đăng ký miễn phí</a>
-        <div style="margin-top: 8px;">
-          Mua hàng không cần đăng nhập? <a href="/tra-cuu">Tra cứu đơn bằng mã</a>
-        </div>
+        Chưa có tài khoản? <a href="/dang-ky{% if tiep_val %}?tiep={{ tiep_val|urlencode }}{% endif %}">Đăng ký miễn phí</a>
       </div>
     </section>
   </div>

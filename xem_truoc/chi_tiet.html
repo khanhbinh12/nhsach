@@ -8,24 +8,9 @@
   
 </head>
 <body data-csrf="xem-truoc-csrf-token">
-  <a class="bo-qua-noi-dung" href="#noi-dung-chinh">Bỏ qua đến nội dung chính</a>
   
-  <div class="dai-tien-ich">
-    <div class="khung dai-tien-ich__noi">
-      <div class="dai-tien-ich__tin">
-        <span>Miễn phí giao hàng cho đơn từ 300.000 đ</span>
-        <span class="dai-tien-ich__cham dai-tien-ich__cham-an">•</span>
-        <span class="dai-tien-ich__cham-an">Thanh toán khi nhận hàng hoặc mã QR tiện lợi</span>
-      </div>
-      <div class="dai-tien-ich__link">
-        <a href="/tra-cuu" class="dai-tien-ich__tra-cuu">Tra cứu đơn</a>
-        <a href="/sach" class="dai-tien-ich__link-an">Tất cả sách</a>
-        
-          <a href="/quan-ly/dang-nhap" class="dai-tien-ich__link-an">Quản lý</a>
-        
-      </div>
-    </div>
-  </div>
+  
+  <a class="bo-qua-noi-dung" href="#noi-dung-chinh">Bỏ qua đến nội dung chính</a>
 
   
   <div class="dau-trang">
@@ -56,14 +41,42 @@
 
           <div class="tai-khoan-cum">
             
-              <a href="/tai-khoan" class="tai-khoan-the" title="Đơn hàng của Nguyễn Minh Anh">
-                <span class="tai-khoan-the__avt">N</span>
-                <span class="tai-khoan-the__ten">Nguyễn Minh Anh</span>
-              </a>
-              <form class="form-inline" method="post" action="/dang-xuat">
-                <input type="hidden" name="csrf" value="xem-truoc-csrf-token">
-                <button type="submit" class="nut nut--nhe nut--nho">Thoát</button>
-              </form>
+              
+              
+              <details class="menu-tk">
+                <summary class="tai-khoan-the menu-tk__nut"
+                         aria-label="Tài khoản Nguyễn Minh Anh, 2 đơn đang xử lý">
+                  <span class="menu-tk__avt-boc" aria-hidden="true">
+                    <span class="tai-khoan-the__avt">N</span>
+                    
+                      <span class="menu-tk__cham"></span>
+                    
+                  </span>
+                  <span class="tai-khoan-the__ten">Nguyễn Minh Anh</span>
+                  <svg class="menu-tk__mui-ten" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"/>
+                  </svg>
+                </summary>
+                <div class="menu-tk__bang">
+                  <a href="/tai-khoan"
+                     class="menu-tk__muc"
+                     >
+                    Tài khoản của tôi
+                  </a>
+                  <a href="/tai-khoan/don-hang"
+                     class="menu-tk__muc"
+                     >
+                    <span>Đơn mua</span>
+                    
+                      <span class="menu-tk__dem">2</span>
+                    
+                  </a>
+                  <form class="menu-tk__form" method="post" action="/dang-xuat">
+                    <input type="hidden" name="csrf" value="xem-truoc-csrf-token">
+                    <button type="submit" class="menu-tk__muc menu-tk__muc--thoat">Đăng xuất</button>
+                  </form>
+                </div>
+              </details>
             
           </div>
         </div>
@@ -92,8 +105,6 @@
     <nav class="thanh-danh-muc" aria-label="Thể loại sách">
       <div class="khung thanh-danh-muc__cuon" data-cuon-ngang>
         <ul class="menu-danh-muc">
-          
-          
           
           <li class="menu-danh-muc__muc">
             <a href="/sach" class="menu-danh-muc__link menu-danh-muc__link--tat-ca">
@@ -1227,7 +1238,7 @@
           </span>
         </a>
         <p class="chan-trang__gioi-thieu">
-          Tuyển chọn sách bản quyền đa dạng thể loại từ văn học, kinh tế, kỹ năng đến thiếu nhi. Đặt nhanh không cần tài khoản, giao tận tay toàn quốc.
+          Tuyển chọn sách bản quyền đa dạng thể loại từ văn học, kinh tế, kỹ năng đến thiếu nhi. Đặt sách dễ dàng, theo dõi đơn trong tài khoản và giao tận tay toàn quốc.
         </p>
       </div>
 
@@ -1257,9 +1268,9 @@
           <li><a href="/sach?sap_xep=ban_chay">Sách bán chạy nhất</a></li>
           <li><a href="/sach?giam_gia=1&sap_xep=giam_sau">Sách đang ưu đãi</a></li>
           <li><a href="/gio">Giỏ hàng của bạn</a></li>
-          <li><a href="/tra-cuu">Tra cứu đơn hàng</a></li>
+          <li><a href="/tai-khoan/don-hang">Đơn hàng của tôi</a></li>
           
-            <li><a href="/tai-khoan">Đơn hàng của tôi</a></li>
+            <li><a href="/tai-khoan">Tài khoản của tôi</a></li>
           
           
             <li><a href="/quan-ly/dang-nhap">Quản lý nhà sách</a></li>

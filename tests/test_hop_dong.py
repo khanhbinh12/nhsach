@@ -23,11 +23,11 @@ def kiem_hop_dong(kiem, thu_muc_template=None):
                 ca.tep: " ".join("{{ " + ten + " is defined }}" for ten in ca.bien.split())
                 for ca in (*KHACH, *QUAN_LY, *LOI)
             })
-        ma_don = app.extensions["nha_sach_quan_ly"].lay_don(1).ma_tra_cuu
+        ma_don = app.extensions["nha_sach_cua_hang"].don_cua_khach(1)[0].ma_tra_cuu
         khach = app.test_client()
         with khach.session_transaction() as phien:
             phien.update(
-                ma_khach=1, don_da_xac_minh=[ma_don], csrf="kiem-hop-dong",
+                ma_khach=1, csrf="kiem-hop-dong",
                 ma_thao_tac_dat_hang="ma-thao-tac-kiem-hop-dong",
             )
         quan_ly = app.test_client()
@@ -53,7 +53,7 @@ def kiem_hop_dong(kiem, thu_muc_template=None):
 
             for ca, form in zip(LOI, (
                 {"csrf": "kiem-hop-dong", "ma_thao_tac": "ma-thao-tac-kiem-hop-dong"},
-                {"csrf": "kiem-hop-dong", "ma": "KHONGBIET", "dien_thoai": "0901234567"},
+                {"csrf": "kiem-hop-dong", "ho_ten": "An", "dien_thoai": "abc"},
                 {},
             ), strict=True):
                 with kiem.subTest(post=ca.duong_dan):

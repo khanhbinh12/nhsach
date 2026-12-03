@@ -3,6 +3,7 @@ import { api, tien } from "../api";
 import { BieuTuongGio, LuoiSach, phanTramGiam } from "../components/BookCard";
 import Cover from "../components/Cover";
 import { TrangThaiTai } from "../components/Layout";
+import { useTieuDe } from "../components/Storefront";
 import { useKho, vuaXem } from "../store";
 import useTai from "../useTai";
 
@@ -10,7 +11,14 @@ function NoiBat({ sach, tieuDiem }) {
   const { themVaoGio } = useKho();
   const dieuHuong = useNavigate();
   if (!sach) {
-    return <section className="khung bang-hinh-vung"><h1 className="trang-thai-trong">Chào mừng đến với Nhà Sách Tri Thức</h1></section>;
+    return (
+      <section className="khung bang-hinh-vung" aria-label="Sách nổi bật và tiêu điểm">
+        <div className="trang-thai-trong">
+          <h1 className="trang-thai-trong__tieu-de">Chào mừng đến với Nhà Sách Tri Thức</h1>
+          <p className="trang-thai-trong__mo-ta">Khám phá hàng trăm đầu sách chọn lọc thuộc nhiều thể loại hấp dẫn.</p>
+        </div>
+      </section>
+    );
   }
   const link = `/sach/${sach.ma}`;
   const giam = phanTramGiam(sach);
@@ -19,7 +27,7 @@ function NoiBat({ sach, tieuDiem }) {
       <div className={`hero-moi${tieuDiem.length ? "" : " hero-moi--don"}`}>
         <div className="bang-hinh">
           <div className="bang-hinh__san-khau">
-            <Link to={link} className="bang-hinh__bia-boc"><Cover sach={sach} co="lon" /></Link>
+            <Link to={link} className="bang-hinh__bia-boc" aria-label={`Xem sách ${sach.tieu_de}`}><Cover sach={sach} co="lon" /></Link>
           </div>
           <div className="bang-hinh__noi-dung">
             <div className="bang-hinh__nhan-hang">
@@ -29,7 +37,7 @@ function NoiBat({ sach, tieuDiem }) {
             <h1 className="bang-hinh__tieu-de"><Link to={link}>{sach.tieu_de}</Link></h1>
             <div className="bang-hinh__thong-tin">
               {sach.tac_gia && <Link className="bang-hinh__tac-gia" to={`/sach?tac_gia=${encodeURIComponent(sach.tac_gia)}`}>{sach.tac_gia}</Link>}
-              {sach.so_danh_gia > 0 && <span className="bang-hinh__sao-gon">★ {(sach.diem_tb || 0).toFixed(1)} ({sach.so_danh_gia})</span>}
+              {sach.so_danh_gia > 0 && <><span aria-hidden="true">•</span><span className="bang-hinh__sao-gon">★ {(sach.diem_tb || 0).toFixed(1)} ({sach.so_danh_gia})</span></>}
             </div>
             {sach.mo_ta && <p className="bang-hinh__mo-ta">{sach.mo_ta}</p>}
             <div className="bang-hinh__gia-hang">
@@ -41,8 +49,8 @@ function NoiBat({ sach, tieuDiem }) {
           <div className="bang-hinh__hanh-dong">
             {sach.ton_kho > 0 ? (
               <>
-                <button type="button" className="nut nut--chinh" onClick={() => { themVaoGio(sach.ma); dieuHuong("/dat-hang"); }}>Mua ngay</button>
-                <button type="button" className="nut nut--vien-nhan" onClick={() => themVaoGio(sach.ma)}><BieuTuongGio /> Thêm vào giỏ</button>
+                <button type="button" className="nut nut--chinh" onClick={() => themVaoGio(sach, 1, { imLang: true }) && dieuHuong("/dat-hang")}>Mua ngay</button>
+                <button type="button" className="nut nut--vien-nhan" onClick={() => themVaoGio(sach)}><BieuTuongGio /> Thêm vào giỏ</button>
               </>
             ) : <button type="button" className="nut nut--phu" disabled>Tạm hết hàng</button>}
             <Link to={link} className="nut nut--nhe bang-hinh__xem-them">Chi tiết →</Link>
@@ -105,7 +113,7 @@ function GocReview({ ds }) {
           const link = `/sach/${sach.ma}`;
           return (
             <article key={sach.ma} className="the-goc-review">
-              <Link to={link} className="the-goc-review__bia"><Cover sach={sach} /></Link>
+              <Link to={link} className="the-goc-review__bia" aria-label={`Xem sách ${sach.tieu_de}`}><Cover sach={sach} /></Link>
               <div className="the-goc-review__noi-dung">
                 <span className="nhan-review">Review của nhà sách</span>
                 <h3 className="the-goc-review__tieu-de"><Link to={link}>{sach.tieu_de}</Link></h3>
@@ -115,7 +123,7 @@ function GocReview({ ds }) {
                   <span className="the-sach__gia">{tien(sach.gia)}</span>
                   <div className="the-goc-review__nut">
                     <Link to={`${link}#tieu-de-review-nha-sach`} className="nut nut--phu nut--nho">Đọc review</Link>
-                    {sach.ton_kho > 0 && <button type="button" className="nut nut--vien-nhan nut--nho" onClick={() => themVaoGio(sach.ma)}>+ Giỏ</button>}
+                    {sach.ton_kho > 0 && <button type="button" className="nut nut--vien-nhan nut--nho" onClick={() => themVaoGio(sach)}>+ Giỏ</button>}
                   </div>
                 </div>
               </div>
@@ -128,6 +136,7 @@ function GocReview({ ds }) {
 }
 
 export default function Home() {
+  useTieuDe("Nhà Sách Tri Thức — Mua sách trực tuyến, giao nhanh toàn quốc");
   const { duLieu: d, dangTai, loi } = useTai(() => api.trangChu(vuaXem.lay()), []);
   const banChay = d?.ten_khoi === "Bán chạy";
   return (

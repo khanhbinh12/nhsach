@@ -1,5 +1,5 @@
 // Trạng thái dùng chung: khách đang đăng nhập và giỏ hàng (giỏ lưu ở localStorage).
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api, token } from "./api";
 
 const NguCanh = createContext(null);
@@ -28,10 +28,19 @@ export function KhoUngDung({ children }) {
   const [sanSang, setSanSang] = useState(() => !token.khach());
   const [gio, setGio] = useState(docGio);
   const [maGiamGia, setMaGiamGia] = useState("");
+  const [soDonXuLy, setSoDonXuLy] = useState(0);
+  const [toast, setToast] = useState(null);
+  const gioHienTai = useRef(gio);
+  gioHienTai.current = gio;
 
-  useEffect(() => {
-    if (token.khach()) api.toi().then((d) => setKhach(d.khach)).catch(() => setKhach(null)).finally(() => setSanSang(true));
+  // Hỏi lại /api/toi: biết còn đăng nhập không và số đơn đang xử lý (chấm đỏ trên menu tài khoản).
+  const taiLaiKhach = useCallback(() => {
+    if (!token.khach()) return Promise.resolve();
+    return api.toi()
+      .then((d) => { setKhach(d.khach); setSoDonXuLy(d.so_don_dang_xu_ly || 0); })
+      .catch(() => setKhach(null));
   }, []);
+  useEffect(() => { taiLaiKhach().finally(() => setSanSang(true)); }, [taiLaiKhach]);
   useEffect(() => localStorage.setItem(KHOA_GIO, JSON.stringify(gio)), [gio]);
   useEffect(() => {
     const hetPhien = () => setKhach(null);
@@ -42,10 +51,12 @@ export function KhoUngDung({ children }) {
   const dangNhap = useCallback((duLieu) => {
     token.luuKhach(duLieu.token);
     setKhach(duLieu.khach);
-  }, []);
+    taiLaiKhach();
+  }, [taiLaiKhach]);
   const dangXuat = useCallback(() => {
     token.luuKhach(null);
     setKhach(null);
+    setSoDonXuLy(0);
   }, []);
 
   const datSoLuong = useCallback((ma, soLuong) => {
@@ -54,13 +65,28 @@ export function KhoUngDung({ children }) {
       ? cu.map((m) => (m.ma === ma ? { ...m, so_luong: soLuong } : m))
       : cu.filter((m) => m.ma !== ma)));
   }, []);
-  const themVaoGio = useCallback((ma, soLuong = 1) => {
-    setGio((cu) => {
-      const co = cu.find((m) => m.ma === ma);
-      return co
-        ? cu.map((m) => (m.ma === ma ? { ...m, so_luong: m.so_luong + soLuong } : m))
-        : [...cu, { ma, so_luong: soLuong }];
-    });
+  const thongBao = useCallback((loai, chu, coNutDat = false) => setToast({ loai, chu, coNutDat, id: Date.now() }), []);
+  // Thêm sách vào giỏ, chặn vượt tồn kho như server cũ; imLang=true khi "Mua ngay" (chuyển trang luôn, không cần toast).
+  const themVaoGio = useCallback((sach, soLuong = 1, { imLang = false } = {}) => {
+    const daCo = gioHienTai.current.find((m) => m.ma === sach.ma)?.so_luong || 0;
+    if (sach.ton_kho <= 0) {
+      thongBao("loi", `«${sach.tieu_de}» đã tạm hết hàng.`);
+      return false;
+    }
+    if (daCo + soLuong > sach.ton_kho) {
+      thongBao("loi", `«${sach.tieu_de}» chỉ còn ${sach.ton_kho} cuốn${daCo ? `, giỏ của bạn đã có ${daCo}` : ""}.`);
+      return false;
+    }
+    setGio((cu) => (daCo
+      ? cu.map((m) => (m.ma === sach.ma ? { ...m, so_luong: m.so_luong + soLuong } : m))
+      : [...cu, { ma: sach.ma, so_luong: soLuong }]));
+    if (!imLang) thongBao("tot", `Đã thêm «${sach.tieu_de}» vào giỏ hàng.`, true);
+    return true;
+  }, [thongBao]);
+  // Bỏ khỏi giỏ những sách server không còn bán (ngừng bán / đã xóa), nếu không khách bị kẹt ở bước đặt hàng.
+  const giuSachConBan = useCallback((cacMa) => {
+    const con = new Set(cacMa);
+    setGio((cu) => (cu.every((m) => con.has(m.ma)) ? cu : cu.filter((m) => con.has(m.ma))));
   }, []);
   const xoaGio = useCallback(() => {
     setGio([]);
@@ -69,11 +95,12 @@ export function KhoUngDung({ children }) {
 
   const giaTri = useMemo(
     () => ({
-      khach, sanSang, setKhach, dangNhap, dangXuat,
-      gio, themVaoGio, datSoLuong, xoaGio, maGiamGia, setMaGiamGia,
+      khach, sanSang, setKhach, dangNhap, dangXuat, soDonXuLy, taiLaiKhach,
+      gio, themVaoGio, datSoLuong, xoaGio, giuSachConBan, maGiamGia, setMaGiamGia,
       soTrongGio: gio.reduce((t, m) => t + m.so_luong, 0),
+      toast, thongBao, dongToast: () => setToast(null),
     }),
-    [khach, sanSang, dangNhap, dangXuat, gio, themVaoGio, datSoLuong, xoaGio, maGiamGia],
+    [khach, sanSang, dangNhap, dangXuat, soDonXuLy, taiLaiKhach, gio, themVaoGio, datSoLuong, xoaGio, giuSachConBan, maGiamGia, toast, thongBao],
   );
   return <NguCanh.Provider value={giaTri}>{children}</NguCanh.Provider>;
 }

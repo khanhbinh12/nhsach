@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
-import Layout from "./components/Layout";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import Layout, { TrangLoi } from "./components/Layout";
 import { GuestOrder, MyOrders, OrderDetail, Profile } from "./pages/Account";
 import Admin from "./pages/Admin";
 import { Login, Register } from "./pages/Auth";
@@ -30,7 +30,7 @@ createRoot(document.getElementById("root")).render(
             <Route path="don-hang" element={<MyOrders />} />
             <Route path="don-hang/:ma" element={<OrderDetail />} />
             <Route path="don-vang-lai/:ma" element={<GuestOrder />} />
-            <Route path="*" element={<p>Không tìm thấy trang. <Link to="/">Về trang chủ</Link></p>} />
+            <Route path="*" element={<TrangLoi />} />
           </Route>
           <Route path="quan-ly/*" element={<Admin />} />
         </Routes>

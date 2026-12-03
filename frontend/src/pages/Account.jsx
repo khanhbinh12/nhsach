@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { api, ngay, tien } from "../api";
 import Cover from "../components/Cover";
 import { TrangThaiTai } from "../components/Layout";
-import { DuongDan, NhanDon, Truong } from "../components/Storefront";
+import { DuongDan, NhanDon, NutSaoChep, Truong, useTieuDe } from "../components/Storefront";
 import { useKho } from "../store";
 import useTai from "../useTai";
 import { TongTien } from "./Cart";
@@ -70,28 +70,44 @@ function HoSo() {
 }
 
 const TAB = [["", "Tất cả"], ["cho_thanh_toan", "Chờ thanh toán"], ["dang_giao", "Đang giao"], ["hoan_thanh", "Hoàn thành"], ["da_huy", "Đã hủy"]];
-const TIEN_TRINH = [["cho_thanh_toan", "Đặt hàng"], ["dang_giao", "Đang giao"], ["hoan_thanh", "Hoàn thành"]];
+const TRONG_THEO_TAB = {
+  "": ["Bạn chưa có đơn hàng nào", "Khi bạn đặt mua sách, toàn bộ lịch sử đơn hàng sẽ hiển thị đầy đủ tại đây."],
+  cho_thanh_toan: ["Không có đơn hàng nào chờ thanh toán", "Hiện không có đơn chuyển khoản nào đang chờ bạn thanh toán."],
+  dang_giao: ["Không có đơn hàng nào đang giao", "Hiện chưa có đơn hàng nào đang trên đường giao đến bạn."],
+  hoan_thanh: ["Chưa có đơn hàng hoàn thành", "Các đơn hàng đã giao thành công sẽ xuất hiện tại mục này."],
+  da_huy: ["Không có đơn hàng nào đã hủy", "Bạn chưa có đơn hàng nào bị hủy trong lịch sử mua sắm."],
+};
+const BUOC = { cho_thanh_toan: 1, dang_giao: 2, hoan_thanh: 3 };
 
+// Tiến độ 3 bước; đơn hoàn thành thì cả 3 bước đều ✓ như template cũ.
 function TienTrinh({ don, nho = false }) {
-  const buoc = TIEN_TRINH.findIndex(([ma]) => ma === don.trang_thai);
-  if (buoc < 0) return null;
+  const hienTai = BUOC[don.trang_thai];
+  if (!hienTai) return null;
   const lop = nho ? "tien-trinh-nho__buoc" : "buoc-don";
+  const cacBuoc = [[1, don.trang_thai === "cho_thanh_toan" ? "Chờ thanh toán" : "Đã đặt"], [2, "Đang giao"], [3, "Hoàn thành"]];
   return (
-    <ol className={nho ? "tien-trinh-nho" : "tien-trinh-don tien-trinh-don-react"} aria-label="Tiến độ đơn hàng">
-      {TIEN_TRINH.map(([ma, ten], i) => (
-        <li key={ma} className={`${lop}${i < buoc ? ` ${lop}--qua` : i === buoc ? ` ${lop}--hien-tai` : ""}`} aria-current={i === buoc ? "step" : undefined}>
-          <span className={nho ? "tien-trinh-nho__diem" : "buoc-don__so"} aria-hidden="true"><span>{i < buoc ? "✓" : i + 1}</span></span>
-          <span className={nho ? "tien-trinh-nho__nhan" : "buoc-don__ten"}>{ten}</span>
-        </li>
-      ))}
+    <ol className={nho ? "tien-trinh-nho" : "tien-trinh-don tien-trinh-don-react"} aria-label={nho ? `Tiến độ đơn #${don.ma_tra_cuu}` : "Tiến độ đơn hàng"}>
+      {cacBuoc.map(([so, ten]) => {
+        const qua = hienTai > so || (hienTai === 3 && so === 3);
+        const dangO = hienTai === so && hienTai !== 3;
+        return (
+          <li key={so} className={`${lop}${qua ? ` ${lop}--qua` : dangO ? ` ${lop}--hien-tai` : ""}`} aria-current={hienTai === so ? "step" : undefined}>
+            {nho ? <span className="tien-trinh-nho__diem" aria-hidden="true">{qua ? "✓" : so}</span>
+              : <span className="buoc-don__so"><span>{qua ? "✓" : so}</span></span>}
+            <span className={nho ? "tien-trinh-nho__nhan" : "buoc-don__ten"}>{ten}</span>
+          </li>
+        );
+      })}
     </ol>
   );
 }
 
 function DonCuaToi() {
+  useTieuDe("Đơn hàng của tôi — Nhà Sách Tri Thức");
   const [thamSo, setThamSo] = useSearchParams();
   const loc = thamSo.get("loc") || "";
   const { duLieu, dangTai, loi } = useTai(() => api.donCuaToi(loc), [loc]);
+  const [tdTrong, mtTrong] = TRONG_THEO_TAB[loc] || TRONG_THEO_TAB[""];
   return (
     <>
       <DuongDan hienTai="Đơn hàng của tôi" />
@@ -110,17 +126,18 @@ function DonCuaToi() {
           {TAB.map(([g, n]) => (
             <li className="tab-don__muc-boc" key={g}>
               <button type="button" className={`tab-don__muc${g === loc ? " tab-don__muc--chon" : ""}`}
-                aria-pressed={g === loc} onClick={() => setThamSo(g ? { loc: g } : {})}>
+                aria-current={g === loc ? "page" : undefined} onClick={() => setThamSo(g ? { loc: g } : {})}>
                 {n}{duLieu && <span className="tab-don__dem">{duLieu.dem[g] ?? 0}</span>}
               </button>
             </li>
           ))}
         </ul>
       </nav>
-      <TrangThaiTai dangTai={dangTai} loi={loi}>
+      <TrangThaiTai dangTai={dangTai && !duLieu} loi={loi}>
         {duLieu?.don.length === 0 && (
           <div className="trang-thai-trong trang-thai-trong--don">
-            <h2 className="trang-thai-trong__tieu-de">{loc ? "Không có đơn ở trạng thái này" : "Chưa có đơn hàng"}</h2>
+            <h2 className="trang-thai-trong__tieu-de">{tdTrong}</h2>
+            <p className="trang-thai-trong__mo-ta trang-thai-trong--don__mo-ta">{mtTrong}</p>
             <div className="trang-thai-trong--don__nut">
               {loc && <Link to="/don-hang" className="nut nut--phu">Xem tất cả đơn hàng</Link>}
               <Link to="/sach" className="nut nut--chinh">Khám phá kho sách</Link>
@@ -158,12 +175,62 @@ function MucDon({ muc }) {
   const link = `/sach/${muc.ma_sach}`;
   return (
     <div className="muc-don-hang">
-      <Link to={link} className="muc-don-hang__bia" aria-label={muc.tieu_de}><Cover sach={{ ...muc, ma: muc.ma_sach }} nho /></Link>
+      <Link to={link} className="muc-don-hang__bia" aria-label={muc.tieu_de}><Cover sach={muc} nho /></Link>
       <div className="muc-don-hang__thong-tin">
         <Link to={link} className="muc-don-hang__ten">{muc.tieu_de}</Link>
         <div className="muc-don-hang__chi-tiet">{tien(muc.don_gia)} × {muc.so_luong} cuốn</div>
       </div>
-      <strong className="muc-don-hang__tien">{tien(muc.thanh_tien)}</strong>
+      <div className="muc-don-hang__tien">{tien(muc.thanh_tien)}</div>
+    </div>
+  );
+}
+
+const dinhDangGiay = (g) => `${Math.floor(g / 60)}:${String(g % 60).padStart(2, "0")}`;
+
+// Hộp hủy đơn: đơn COD đang giao chỉ được tự hủy trong vài phút đầu, có đồng hồ đếm ngược.
+function HopHuyDon({ don, huy }) {
+  const [conLai, setConLai] = useState(don.huy_con_lai_giay);
+  const [dongY, setDongY] = useState(false);
+  const [dangGui, setDangGui] = useState(false);
+  useEffect(() => {
+    if (!(don.huy_con_lai_giay > 0)) return undefined;
+    const moc = Date.now() + don.huy_con_lai_giay * 1000;
+    const dem = setInterval(() => setConLai(Math.max(0, Math.ceil((moc - Date.now()) / 1000))), 1000);
+    return () => clearInterval(dem);
+  }, [don.huy_con_lai_giay]);
+  const coDem = don.huy_con_lai_giay > 0;
+  const hetHan = coDem && conLai <= 0;
+  return (
+    <div className="hop-huy-don-khach">
+      <h3 className="hop-huy-don-khach__tieu-de">Hủy đơn hàng</h3>
+      {coDem && !hetHan && <p className="hop-huy-don-khach__dem-nguoc">Bạn có thể hủy trong <strong>{dinhDangGiay(conLai)}</strong></p>}
+      {hetHan ? <p className="hop-huy-don-khach__het-han">Đã hết thời gian tự hủy đơn hàng.</p> : (
+        <>
+          <p className="hop-huy-don-khach__mo-ta">
+            {coDem ? "Đơn trả khi nhận hàng chỉ tự hủy được trong ít phút đầu sau khi đặt. Sách và lượt mã giảm giá sẽ được hoàn lại."
+              : "Đơn chờ thanh toán chưa trả tiền có thể tự hủy. Sách và lượt mã giảm giá sẽ được hoàn lại."}
+          </p>
+          <form onSubmit={async (e) => { e.preventDefault(); setDangGui(true); await huy(); setDangGui(false); }}>
+            <label className="hop-kiem-ql hop-kiem-ql--trang">
+              <input type="checkbox" required checked={dongY} onChange={(e) => setDongY(e.target.checked)} />
+              <span>Tôi muốn hủy đơn này</span>
+            </label>
+            <button type="submit" className="nut nut--phu nut--rong nut-huy-don" disabled={dangGui}>Hủy đơn hàng này</button>
+          </form>
+        </>
+      )}
+    </div>
+  );
+}
+
+function BangThongTin({ dong }) {
+  return (
+    <div className="bang-ngan-hang">
+      {dong.filter(Boolean).map(([nhan, giaTri, cot]) => (
+        <div className={`bang-ngan-hang__dong${cot ? " bang-ngan-hang__dong--cot" : ""}`} key={nhan}>
+          <span className="bang-ngan-hang__nhan">{nhan}</span><span className="bang-ngan-hang__gia-tri">{giaTri}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -171,82 +238,100 @@ function MucDon({ muc }) {
 function ChiTietDon({ vangLai = false }) {
   const { ma } = useParams();
   const moiDat = useLocation().state?.moiDat;
+  const { taiLaiKhach } = useKho();
   const { duLieu: d, dangTai, loi, taiLai } = useTai(() => (vangLai ? api.donVangLai : api.chiTietDon)(ma), [ma, vangLai]);
   const [loiHuy, setLoiHuy] = useState(null);
+  useTieuDe(d && `Đơn hàng #${d.ma_tra_cuu} — Nhà Sách Tri Thức`);
   const huy = async () => {
-    if (!window.confirm("Bạn chắc chắn muốn hủy đơn này?")) return;
     try {
       await (vangLai ? api.huyDonVangLai : api.huyDon)(ma);
+      setLoiHuy(null);
       taiLai();
+      taiLaiKhach();
     } catch (err) {
       setLoiHuy(err.message);
     }
   };
+  if (!d) return <TrangThaiTai dangTai={dangTai} loi={loi} />;
+  const nh = d.ngan_hang;
+  const tkSach = (nh?.so_tk || "").replace(/\s/g, "");
+  const coTkThat = /^\d+$/.test(tkSach) && !(nh?.ten || "").toLowerCase().includes("mô phỏng");
   return (
-    <TrangThaiTai dangTai={dangTai} loi={loi}>
-      {d && (
-        <>
-          <DuongDan muc={vangLai ? [] : [["/don-hang", "Đơn hàng của tôi"]]} hienTai={`#${d.ma_tra_cuu}`} />
-          {moiDat && <p className="thong-bao thong-bao--tot" role="status">Đặt hàng thành công!</p>}
-          {vangLai && <p className="thong-bao">Lưu đường dẫn của trang này để xem lại đơn hàng.</p>}
-          <section className="banner-ma-don" aria-label="Mã đơn hàng">
-            <div>
-              <h1 className="don-hang__tieu-de">Đơn hàng #{d.ma_tra_cuu}</h1>
-              <div className="don-hang__thoi-gian">Đặt lúc {ngay(d.tao_luc)}</div>
-              <div className="ma-tra-cuu-hop">Mã tra cứu <span className="ma-tra-cuu-hop__ma">{d.ma_tra_cuu}</span></div>
-            </div>
-            <NhanDon don={d} thanhToan />
-          </section>
-          <TienTrinh don={d} />
-          {d.qr_svg && !d.da_thanh_toan && d.trang_thai === "cho_thanh_toan" && (
-            <section className="hop-qr" aria-label="Thông tin chuyển khoản mã QR">
-              <div className="hop-qr__khung" dangerouslySetInnerHTML={{ __html: d.qr_svg }} />
-              <div>
-                <span className="nhan nhan--canh-bao">Chờ thanh toán chuyển khoản</span>
-                <h2 className="hop-trang__tieu-de">Quét mã QR để thanh toán</h2>
-                <dl className="bang-ngan-hang">
-                  {[["Ngân hàng", d.ngan_hang?.ten], ["Số tài khoản", d.ngan_hang?.so_tk],
-                    ["Chủ tài khoản", d.ngan_hang?.chu_tk], ["Số tiền", tien(d.tong)],
-                    ["Nội dung chuyển khoản", d.ngan_hang?.noi_dung_ck]]
-                    .filter(([, giaTri]) => giaTri).map(([nhan, giaTri]) => (
-                      <div className="bang-ngan-hang__dong" key={nhan}>
-                        <dt className="bang-ngan-hang__nhan">{nhan}</dt><dd className="bang-ngan-hang__gia-tri">{giaTri}</dd>
-                      </div>
-                    ))}
-                </dl>
-              </div>
-            </section>
-          )}
-          <div className="bo-cuc-2-cot">
-            <section className="hop-trang">
-              <h2 className="hop-trang__tieu-de">Sách trong đơn hàng ({d.muc.length})</h2>
-              <div className="ds-muc-don">{d.muc.map((m) => <MucDon key={m.ma_sach} muc={m} />)}</div>
-              <TongTien xem={d} />
-            </section>
-            <aside className="hop-trang">
-              <h2 className="hop-trang__tieu-de">Thông tin giao hàng</h2>
-              <dl className="bang-ngan-hang">
-                {[["Người nhận", d.ho_ten], ["Điện thoại", d.dien_thoai], ["Địa chỉ", d.dia_chi],
-                  ["Ghi chú", d.ghi_chu], ["Thanh toán", d.nhan_phuong_thuc], ["Cập nhật lúc", ngay(d.cap_nhat_luc)]]
-                  .filter(([, giaTri]) => giaTri).map(([nhan, giaTri]) => (
-                    <div className="bang-ngan-hang__dong" key={nhan}>
-                      <dt className="bang-ngan-hang__nhan">{nhan}</dt><dd className="bang-ngan-hang__gia-tri">{giaTri}</dd>
-                    </div>
-                  ))}
-              </dl>
-              <Link to="/sach" className="nut nut--chinh nut--rong">Tiếp tục mua sách</Link>
-              {loiHuy && <p className="thong-bao thong-bao--loi" role="alert">{loiHuy}</p>}
-              {d.co_the_huy && (
-                <div className="hop-huy-don-khach">
-                  <h3 className="hop-huy-don-khach__tieu-de">Hủy đơn hàng</h3>
-                  <button type="button" className="nut nut--phu nut--rong nut-huy-don" onClick={huy}>Hủy đơn</button>
-                </div>
-              )}
-            </aside>
+    <>
+      <DuongDan muc={vangLai ? [["/sach", "Sách"]] : [["/don-hang", "Đơn hàng"]]} hienTai={`#${d.ma_tra_cuu}`} />
+      {moiDat && <div className="thong-bao thong-bao--tot tieu-de-co-khoang" role="status"><span>Đặt hàng thành công! Cảm ơn bạn đã mua sách tại Nhà Sách Tri Thức.</span></div>}
+      {vangLai && (
+        <div className="thong-bao tieu-de-co-khoang">
+          <div>
+            <strong>Lưu liên kết để theo dõi đơn</strong>
+            <p>Bạn có thể mở lại đơn bằng liên kết này. Chỉ chia sẻ với người bạn tin cậy.</p>
+            <NutSaoChep noiDung={window.location.href} nhan="Sao chép liên kết" lop="nut nut--phu" />
           </div>
-        </>
+        </div>
       )}
-    </TrangThaiTai>
+      <section className="banner-ma-don" aria-label="Mã đơn hàng">
+        <div>
+          <h1 className="don-hang__tieu-de">Đơn hàng #{d.ma_tra_cuu}</h1>
+          <div className="don-hang__thoi-gian">Đặt lúc {ngay(d.tao_luc)}</div>
+          <div className="ma-tra-cuu-hop">
+            <span className="ma-tra-cuu-hop__nhan">Mã đơn:</span>
+            <span className="ma-tra-cuu-hop__ma">{d.ma_tra_cuu}</span>
+            <NutSaoChep noiDung={d.ma_tra_cuu} aria-label={`Sao chép mã đơn ${d.ma_tra_cuu}`} />
+          </div>
+        </div>
+        <NhanDon don={d} thanhToan />
+      </section>
+
+      {d.trang_thai === "da_huy" ? (
+        <div className="thong-bao thong-bao--loi thong-bao--xuong-dong tieu-de-co-khoang">
+          <strong>Đơn hàng này đã bị hủy.</strong>
+          <span>
+            Số lượng sách và lượt mã giảm giá (nếu có) đã được hoàn lại.
+            {d.da_thanh_toan && (d.da_hoan_tien ? <> <strong>Đã hoàn tiền</strong> cho đơn hàng này.</>
+              : <> <strong>Đang chờ hoàn tiền</strong> — nhà sách sẽ xử lý hoàn khoản thanh toán cho bạn.</>)}
+          </span>
+        </div>
+      ) : <TienTrinh don={d} />}
+
+      {d.qr_svg && nh && (
+        <section className="hop-qr" aria-label="Thông tin chuyển khoản mã QR">
+          <div className="hop-qr__khung" dangerouslySetInnerHTML={{ __html: d.qr_svg }} />
+          <div>
+            <span className="nhan nhan--canh-bao">Chờ thanh toán chuyển khoản</span>
+            <h2 className="hop-trang__tieu-de">Quét mã QR để thanh toán</h2>
+            <p className="phu-de-trang">Mở ứng dụng ngân hàng và quét mã bên cạnh, hoặc chuyển khoản đúng thông tin sau:</p>
+            <BangThongTin dong={[
+              ["Ngân hàng", nh.ten],
+              ["Số tài khoản", <span className="bang-ngan-hang__co-chep" key="tk"><span className="chu-ma">{nh.so_tk}</span>
+                {coTkThat && <NutSaoChep noiDung={tkSach} aria-label="Sao chép số tài khoản" />}</span>],
+              ["Chủ tài khoản", nh.chu_tk],
+              ["Số tiền", <span className="chu-nhan" key="tien">{tien(d.tong)}</span>],
+              ["Nội dung chuyển khoản", <span className="bang-ngan-hang__co-chep" key="nd"><span className="chu-ma chu-nhan">{nh.noi_dung_ck}</span>
+                <NutSaoChep noiDung={nh.noi_dung_ck} aria-label="Sao chép nội dung chuyển khoản" /></span>],
+            ]} />
+            <p className="ghi-chu-qr">Nhà sách sẽ xác nhận ngay sau khi nhận được tiền và chuyển đơn sang trạng thái Đang giao.</p>
+          </div>
+        </section>
+      )}
+
+      <div className="bo-cuc-2-cot">
+        <section className="hop-trang" aria-label="Chi tiết sách đã đặt">
+          <h2 className="hop-trang__tieu-de">Sách trong đơn hàng ({d.muc.length})</h2>
+          <div className="ds-muc-don">{d.muc.map((m) => <MucDon key={m.ma_sach} muc={m} />)}</div>
+          <TongTien xem={d} nhanTong="Tổng thanh toán" maGiam={d.ma_giam_gia} />
+        </section>
+        <aside className="hop-trang" aria-label="Thông tin nhận hàng">
+          <h2 className="hop-trang__tieu-de">Thông tin giao hàng</h2>
+          <BangThongTin dong={[
+            ["Người nhận", d.ho_ten], ["Điện thoại", d.dien_thoai], ["Địa chỉ", d.dia_chi, true],
+            d.ghi_chu && ["Ghi chú", d.ghi_chu, true], ["Thanh toán", d.nhan_phuong_thuc], ["Cập nhật lúc", ngay(d.cap_nhat_luc)],
+          ]} />
+          <Link to="/sach" className="nut nut--chinh nut--rong nut--cach-tren">Tiếp tục mua sách</Link>
+          {loiHuy && <p className="thong-bao thong-bao--loi" role="alert">{loiHuy}</p>}
+          {d.co_the_huy && <HopHuyDon key={d.cap_nhat_luc} don={d} huy={huy} />}
+        </aside>
+      </div>
+    </>
   );
 }
 

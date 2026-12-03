@@ -2,11 +2,12 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { api, maNgauNhien, tien } from "../api";
 import Cover from "../components/Cover";
-import { DuongDan, Truong } from "../components/Storefront";
+import { DuongDan, Truong, useTieuDe } from "../components/Storefront";
 import { useKho } from "../store";
-import { TongTien, useTinhGio } from "./Cart";
+import { CanhBaoGio, MaDangDung, TongTien, useTinhGio } from "./Cart";
 
 export default function Checkout() {
+  useTieuDe("Đặt hàng — Nhà Sách Tri Thức");
   const { khach, sanSang, gio } = useKho();
   const [thamSo] = useSearchParams();
   const vangLai = !khach && thamSo.get("vang_lai") === "1";
@@ -19,7 +20,7 @@ export default function Checkout() {
 }
 
 function FormDatHang({ vangLai }) {
-  const { khach, gio, maGiamGia, setMaGiamGia, xoaGio } = useKho();
+  const { khach, gio, maGiamGia, setMaGiamGia, xoaGio, taiLaiKhach } = useKho();
   const { xem, loi: loiGio } = useTinhGio();
   const dieuHuong = useNavigate();
   const [form, setForm] = useState({
@@ -45,6 +46,7 @@ function FormDatHang({ vangLai }) {
       const duongDan = vangLai ? `/don-vang-lai/${don.khoa_vang_lai}` : `/don-hang/${don.ma_tra_cuu}`;
       dieuHuong(duongDan, { state: { moiDat: true } });
       xoaGio();
+      taiLaiKhach();
     } catch (err) {
       setLoi(err.message);
       setLoiTruong(err.loiTruong || {});
@@ -58,18 +60,24 @@ function FormDatHang({ vangLai }) {
     <>
       <DuongDan muc={[["/gio-hang", "Giỏ hàng"]]} hienTai="Đặt hàng" />
       <h1 className="tieu-de-trang">Thông tin đặt hàng</h1>
-      <p className="phu-de-trang tieu-de-co-khoang">Kiểm tra địa chỉ nhận sách và chọn phương thức thanh toán.</p>
+      <p className="phu-de-trang tieu-de-co-khoang">
+        {khach
+          ? <>Đang đặt dưới tài khoản <strong>{khach.ho_ten}</strong> — đơn hàng sẽ tự lưu trong mục <Link to="/don-hang" className="link-nhan">Đơn hàng của tôi</Link>.</>
+          : <>Bạn đang mua không cần đăng nhập. <Link to="/dang-nhap?tiep=/dat-hang" className="link-nhan">Đăng nhập để dùng thông tin giao hàng đã lưu</Link>.</>}
+      </p>
       {loiGio && <p className="thong-bao thong-bao--loi" role="alert">{loiGio}</p>}
+      {xem && <CanhBaoGio ds={[...new Set(xem.canh_bao)]} nhan="Lưu ý:" />}
       <div className="bo-cuc-2-cot">
         <form className="hop-trang" onSubmit={gui}>
           <h2 className="hop-trang__tieu-de">1. Giao tới</h2>
           <div className="the-giao-toi">
             <div className="the-giao-toi__dau">
               <div className="the-giao-toi__nguoi">
-                <strong>{form.ho_ten}</strong>
+                <strong>{form.ho_ten || (khach ? khach.ho_ten : "Thông tin người nhận")}</strong>
                 {form.dien_thoai && <><span className="the-giao-toi__cham" aria-hidden="true"> • </span>{form.dien_thoai}</>}
               </div>
-              <p className="the-giao-toi__dia-chi">{form.dia_chi || "Chưa có địa chỉ giao hàng."}</p>
+              {form.dia_chi ? <p className="the-giao-toi__dia-chi">{form.dia_chi}</p>
+                : <p className="the-giao-toi__dia-chi the-giao-toi__dia-chi--thieu">Chưa có địa chỉ giao hàng — hãy nhập thông tin nhận sách bên dưới.</p>}
             </div>
             <details className="doi-giao-toi" open={doiDiaChi} onToggle={(e) => setDoiDiaChi(e.currentTarget.open)}>
               <summary className="doi-giao-toi__nut"><span className="doi-giao-toi__nhan-mo">Đổi</span><span className="doi-giao-toi__nhan-dong">Thu gọn</span></summary>
@@ -82,11 +90,12 @@ function FormDatHang({ vangLai }) {
               </div>
             </details>
           </div>
-          <Truong nhan="Ghi chú giao hàng (không bắt buộc)" name="ghi_chu" nhieuDong value={form.ghi_chu} onChange={doi} rows={2} />
+          <Truong nhan="Ghi chú giao hàng (không bắt buộc)" name="ghi_chu" nhieuDong value={form.ghi_chu} onChange={doi} rows={2}
+            maxLength={500} loi={loiTruong.ghi_chu} placeholder="Ví dụ: giao giờ hành chính, gọi trước khi đến..." />
           <h2 id="chon-thanh-toan" className="hop-trang__tieu-de">2. Phương thức thanh toán</h2>
           <div className="luoi-phuong-thuc tieu-de-co-khoang" role="group" aria-labelledby="chon-thanh-toan">
-            {[["cod", "Trả tiền khi nhận hàng (COD)", "Thanh toán cho nhân viên giao hàng khi nhận sách."],
-              ["chuyen_khoan", "Chuyển khoản ngân hàng (Mã QR)", "Mã QR xuất hiện sau khi đặt đơn."]].map(([ma, ten, moTa]) => (
+            {[["cod", "Trả tiền khi nhận hàng (COD)", "Kiểm tra sách trước khi thanh toán tiền mặt cho nhân viên giao hàng."],
+              ["chuyen_khoan", "Chuyển khoản ngân hàng (Mã QR)", "Hiện mã QR kèm số tài khoản và nội dung chuyển khoản ngay sau khi đặt đơn."]].map(([ma, ten, moTa]) => (
               <label className="the-phuong-thuc" key={ma}>
                 <input type="radio" name="phuong_thuc" value={ma} checked={form.phuong_thuc === ma} onChange={doi} />
                 <span><span className="the-phuong-thuc__tieu-de">{ten}</span><span className="the-phuong-thuc__mo-ta">{moTa}</span></span>
@@ -94,13 +103,19 @@ function FormDatHang({ vangLai }) {
             ))}
           </div>
           <h2 className="hop-trang__tieu-de">3. Mã giảm giá (không bắt buộc)</h2>
-          <div className="form-ma-giam">
-            <input className="o-nhap" aria-label="Mã giảm giá" placeholder="Nhập mã giảm giá..." value={nhapMa} onChange={(e) => setNhapMa(e.target.value)} />
-            <button type="button" className="nut nut--phu" onClick={() => setMaGiamGia(nhapMa.trim().toUpperCase())}>Áp dụng</button>
+          <div className="truong">
+            <div className="form-ma-giam form-ma-giam--sat">
+              <input className="o-nhap" aria-label="Nhập mã giảm giá" placeholder="Ví dụ: CHAOHE" value={nhapMa} onChange={(e) => setNhapMa(e.target.value)} />
+              <button type="button" className="nut nut--phu" onClick={() => setMaGiamGia(nhapMa.trim().toUpperCase())}>Áp dụng</button>
+            </div>
+            {loiTruong.ma_giam_gia || xem?.loi_ma_giam_gia
+              ? <p className="truong__loi" role="alert">{loiTruong.ma_giam_gia || xem.loi_ma_giam_gia}</p>
+              : <span className="truong__goi-y">Bấm “Áp dụng” để xem trước số tiền giảm, hoặc nhập rồi bấm đặt hàng ngay.</span>}
           </div>
-          {(loiTruong.ma_giam_gia || xem?.loi_ma_giam_gia) && <p className="truong__loi" role="alert">{loiTruong.ma_giam_gia || xem.loi_ma_giam_gia}</p>}
           {loi && <p className="thong-bao thong-bao--loi" role="alert">{loi}</p>}
-          <button type="submit" className="nut nut--chinh nut--lon nut--rong" disabled={dangGui}>{dangGui ? "Đang đặt…" : "Xác nhận đặt hàng"}</button>
+          <button type="submit" className="nut nut--chinh nut--lon nut--rong" disabled={dangGui}>
+            {dangGui ? "Đang xử lý…" : `Đặt hàng${xem ? ` — ${tien(xem.tong)}` : ""}`}
+          </button>
         </form>
         <aside className="cot-tom-tat hop-trang">
           <div className="dau-muc">
@@ -121,7 +136,8 @@ function FormDatHang({ vangLai }) {
                   </li>
                 ))}
               </ul>
-              <TongTien xem={xem} />
+              {xem.ma_giam_gia && <MaDangDung xem={xem} go={() => { setNhapMa(""); setMaGiamGia(""); }} />}
+              <TongTien xem={xem} nhanTong="Tổng thanh toán" maGiam={xem.ma_giam_gia?.ma} />
             </>
           )}
         </aside>

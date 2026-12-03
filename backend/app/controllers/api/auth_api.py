@@ -56,7 +56,8 @@ class XacThucApiController(ApiController):
     def toi_api(self):
         khach = self._khach()
         dem = self.cua_hang.dem_don_cua_khach(khach.ma)
-        return jsonify(khach=ChuyenJson.khach(khach), so_don=sum(dem.values()))
+        return jsonify(khach=ChuyenJson.khach(khach), so_don=sum(dem.values()),
+                       so_don_dang_xu_ly=dem.get("cho_thanh_toan", 0) + dem.get("dang_giao", 0))
 
     @route("/toi", methods=["PUT"])
     def sua_toi_api(self):

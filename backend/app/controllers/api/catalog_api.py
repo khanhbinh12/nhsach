@@ -46,8 +46,12 @@ class SachApiController(ApiController):
             giam_gia=a.get("giam_gia") == "1", con_hang=a.get("con_hang") == "1",
             co_review=a.get("co_review") == "1", trang=max(a.get("trang", 1, type=int), 1),
         )
-        ket_qua = self.cua_hang.tim_sach(**bo_loc)["ket_qua"]
-        return jsonify(ChuyenJson.trang(ket_qua, ChuyenJson.danh_sach_sach(ket_qua.muc)))
+        d = self.cua_hang.tim_sach(**bo_loc)
+        ket_qua = d["ket_qua"]
+        return jsonify(
+            **ChuyenJson.trang(ket_qua, ChuyenJson.danh_sach_sach(ket_qua.muc)),
+            danh_muc=[dict(ChuyenJson.gia_tri(m.danh_muc), so_sach=m.so_sach_dang_ban) for m in d["danh_muc_kem_dem"]],
+        )
 
     @route("/sach/<int:ma>")
     def chi_tiet_sach_api(self, ma):

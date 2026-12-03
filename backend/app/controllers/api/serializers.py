@@ -46,7 +46,7 @@ class ChuyenJson:
         return dict(
             muc=[dict(sach=cls.sach(m.sach), so_luong=m.so_luong, thanh_tien=m.thanh_tien) for m in xem.muc],
             tam_tinh=xem.tam_tinh, giam_gia=xem.giam_gia, phi_giao=xem.phi_giao, tong=xem.tong,
-            ma_giam_gia=ma.ma if ma else None, loi_ma_giam_gia=xem.loi_ma_giam_gia,
+            ma_giam_gia=cls.gia_tri(ma) if ma else None, loi_ma_giam_gia=xem.loi_ma_giam_gia,
             canh_bao=list(xem.canh_bao), con_thieu_mien_phi=xem.con_thieu_mien_phi,
         )
 

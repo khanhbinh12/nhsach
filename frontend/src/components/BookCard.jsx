@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { tien } from "../api";
 import { useKho } from "../store";
 import Cover from "./Cover";
+import { Sao } from "./Storefront";
 
 export function phanTramGiam(sach) {
   return sach.gia_bia > sach.gia ? Math.floor((sach.gia_bia - sach.gia) * 100 / sach.gia_bia) : 0;
@@ -31,7 +32,7 @@ export default function BookCard({ sach, hang }) {
             {sach.co_review && <span className="nhan-review">Có review</span>}
           </div>
         )}
-        {hang && <span className={`the-sach__hang the-sach__hang--${hang}`}>#{hang}</span>}
+        {hang && <span className={`the-sach__hang the-sach__hang--${hang}`} title={`Top ${hang} bán chạy`}>#{hang}</span>}
         <Link to={link} className="the-sach__bia-link" aria-label={`Xem chi tiết ${sach.tieu_de}`}>
           <Cover sach={sach} />
         </Link>
@@ -42,9 +43,10 @@ export default function BookCard({ sach, hang }) {
         {(sach.so_danh_gia > 0 || sach.so_ban_that > 0) && (
           <div className="danh-gia-tom-tat">
             {sach.so_danh_gia > 0 && (
-              <span className="sao-hang">
-                <span className="sao-diem">★ {(sach.diem_tb || 0).toFixed(1)}</span> ({sach.so_danh_gia})
-              </span>
+              <Sao diem={sach.diem_tb || 0}>
+                <span className="sao-diem">{(sach.diem_tb || 0).toFixed(1)}</span>
+                <span>({sach.so_danh_gia})</span>
+              </Sao>
             )}
             {sach.so_ban_that > 0 && <span className="da-ban">Đã bán {sach.so_ban_that}</span>}
           </div>
@@ -56,7 +58,7 @@ export default function BookCard({ sach, hang }) {
             {het && <span className="nhan-het-hang">Tạm hết hàng</span>}
           </div>
           <div className="the-sach__form">
-            <button type="button" className={`nut nut--nho nut--rong ${het ? "nut--phu" : "nut--vien-nhan"}`} disabled={het} onClick={() => themVaoGio(sach.ma)}>
+            <button type="button" className={`nut nut--nho nut--rong ${het ? "nut--phu" : "nut--vien-nhan"}`} disabled={het} onClick={() => themVaoGio(sach)}>
               {het ? "Tạm hết hàng" : <><BieuTuongGio /> Thêm vào giỏ</>}
             </button>
           </div>

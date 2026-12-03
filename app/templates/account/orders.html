@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block tieu_de %}Đơn hàng của tôi — Nhà Sách Tri Thức{% endblock %}
+
+{% block noi_dung %}
+{% set loc_hien_tai = loc or '' %}
+{% set bang_dem = dem or {} %}
+{% set tong_tat_ca = bang_dem.get('', 0) %}
+{% set cac_tab = [
+  ('', 'Tất cả', '/tai-khoan/don-hang'),
+  ('cho_thanh_toan', 'Chờ thanh toán', '/tai-khoan/don-hang?loc=cho_thanh_toan'),
+  ('dang_giao', 'Đang giao', '/tai-khoan/don-hang?loc=dang_giao'),
+  ('hoan_thanh', 'Hoàn thành', '/tai-khoan/don-hang?loc=hoan_thanh'),
+  ('da_huy', 'Đã hủy', '/tai-khoan/don-hang?loc=da_huy'),
+] %}
+{% set thu_tu_tt = {'cho_thanh_toan': 1, 'dang_giao': 2, 'hoan_thanh': 3} %}
+{% set trong_theo_tab = {
+  '': ('Bạn chưa có đơn hàng nào', 'Khi bạn đặt mua sách, toàn bộ lịch sử đơn hàng sẽ hiển thị đầy đủ tại đây.'),
+  'cho_thanh_toan': ('Không có đơn hàng nào chờ thanh toán', 'Hiện không có đơn chuyển khoản nào đang chờ bạn thanh toán.'),
+  'dang_giao': ('Không có đơn hàng nào đang giao', 'Hiện chưa có đơn hàng nào đang trên đường giao đến bạn.'),
+  'hoan_thanh': ('Chưa có đơn hàng hoàn thành', 'Các đơn hàng đã giao thành công sẽ xuất hiện tại mục này.'),
+  'da_huy': ('Không có đơn hàng nào đã hủy', 'Bạn chưa có đơn hàng nào bị hủy trong lịch sử mua sắm.'),
+} %}
+
+<div class="khung trang-con">
+  <nav class="duong-dan" aria-label="Đường dẫn">
+    <a href="/">Trang chủ</a>
+    <span class="duong-dan__ngan" aria-hidden="true">/</span>
+    <span class="duong-dan__hien-tai">Đơn hàng của tôi</span>
+  </nav>
+
+  <div class="dau-muc dau-muc-don-khach">
+    <div>
+      <h1 class="tieu-de-trang">Đơn hàng của tôi</h1>
+      <p class="phu-de-trang">Theo dõi tiến độ giao hàng, xem mã QR chuyển khoản hoặc hủy đơn trong thời gian cho phép.</p>
+    </div>
+    <div class="dau-muc-don-khach__link">
+      <a href="/tai-khoan" class="nut nut--phu nut--nho">Thông tin tài khoản</a>
+      <a href="/sach" class="nut nut--vien-nhan nut--nho">Mua thêm sách &rarr;</a>
+    </div>
+  </div>
+
+  <nav class="tab-don" aria-label="Lọc đơn hàng theo trạng thái">
+    <ul class="tab-don__ds">
+      {% for khoa, nhan_tab, url_tab in cac_tab %}
+        {% set dang_chon = (loc_hien_tai == khoa) %}
+        <li class="tab-don__muc-boc">
+          <a href="{{ url_tab }}"
+             class="tab-don__muc{% if dang_chon %} tab-don__muc--chon{% endif %}"
+             {% if dang_chon %}aria-current="page"{% endif %}>
+            <span>{{ nhan_tab }}</span>
+            <span class="tab-don__dem">{{ bang_dem.get(khoa, 0) }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </nav>
+
+  {% if don %}
+    <div class="ds-don-khach">
+      {% for d in don %}
+        {% set tt = d.trang_thai.value %}
+        <article class="the-don-khach">
+          <div class="the-don-khach__dau">
+            <div class="the-don-khach__dinh-danh">
+              <a href="/don/{{ d.ma_tra_cuu }}" class="the-don-khach__ma">#{{ d.ma_tra_cuu }}</a>
+              <span class="the-don-khach__ngay">{{ d.tao_luc | ngay }}</span>
+            </div>
+            <div class="cum-nhan-don">
+              {% if tt == 'hoan_thanh' %}
+                <span class="nhan nhan--tot">{{ d.trang_thai.nhan }}</span>
+              {% elif tt == 'da_huy' %}
+                <span class="nhan nhan--loi">{{ d.trang_thai.nhan }}</span>
+              {% elif tt == 'dang_giao' %}
+                <span class="nhan nhan--thong-tin">{{ d.trang_thai.nhan }}</span>
+              {% else %}
+                <span class="nhan nhan--canh-bao">{{ d.trang_thai.nhan }}</span>
+              {% endif %}
+
+              {% if d.da_thanh_toan %}
+                <span class="nhan nhan--tot">Đã thanh toán</span>
+                {% if tt == 'da_huy' %}
+                  {% if d.da_hoan_tien %}
+                    <span class="nhan nhan--thong-tin">Đã hoàn tiền</span>
+                  {% else %}
+                    <span class="nhan nhan--canh-bao">Đang chờ hoàn tiền</span>
+                  {% endif %}
+                {% endif %}
+              {% else %}
+                <span class="nhan nhan--trung-tinh">Chưa thanh toán</span>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if tt != 'da_huy' %}
+            {% set buoc_ht = thu_tu_tt.get(tt, 0) %}
+            {% set cac_buoc_nho = [
+              (1, 'Chờ thanh toán' if tt == 'cho_thanh_toan' else 'Đã đặt'),
+              (2, 'Đang giao'),
+              (3, 'Hoàn thành'),
+            ] %}
+            <ol class="tien-trinh-nho" aria-label="Tiến độ đơn #{{ d.ma_tra_cuu }}">
+              {% for so_b, ten_b in cac_buoc_nho %}
+                {% set da_qua = buoc_ht > so_b or (buoc_ht == 3 and so_b == 3) %}
+                {% set dang_o = buoc_ht == so_b and buoc_ht != 3 %}
+                <li class="tien-trinh-nho__buoc{% if da_qua %} tien-trinh-nho__buoc--qua{% elif dang_o %} tien-trinh-nho__buoc--hien-tai{% endif %}"{% if buoc_ht == so_b %} aria-current="step"{% endif %}>
+                  <span class="tien-trinh-nho__diem" aria-hidden="true">{{ '✓' if da_qua else so_b }}</span>
+                  <span class="tien-trinh-nho__nhan">{{ ten_b }}</span>
+                </li>
+              {% endfor %}
+            </ol>
+          {% endif %}
+
+          <div class="the-don-khach__muc">
+            {% for m in d.muc[:3] %}
+              <div>• <strong>{{ m.tieu_de }}</strong> × {{ m.so_luong }} ({{ m.thanh_tien | tien }})</div>
+            {% endfor %}
+            {% if d.muc|length > 3 %}
+              <div class="the-don-khach__them">... và {{ d.muc|length - 3 }} tựa sách khác</div>
+            {% endif %}
+          </div>
+
+          <div class="the-don-khach__chan">
+            <div class="the-don-khach__tt-tien">
+              {{ d.phuong_thuc.nhan }} • Tổng tiền: <span class="the-don-khach__tong">{{ d.tong | tien }}</span>
+            </div>
+            <a href="/don/{{ d.ma_tra_cuu }}" class="nut nut--vien-nhan nut--nho">Xem chi tiết &rarr;</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    {% set td_trong, mt_trong = trong_theo_tab.get(loc_hien_tai, trong_theo_tab['']) %}
+    <div class="trang-thai-trong trang-thai-trong--don">
+      <h2 class="trang-thai-trong__tieu-de">{{ td_trong }}</h2>
+      <p class="trang-thai-trong__mo-ta trang-thai-trong--don__mo-ta">{{ mt_trong }}</p>
+      <div class="trang-thai-trong--don__nut">
+        {% if loc_hien_tai and tong_tat_ca > 0 %}
+          <a href="/tai-khoan/don-hang" class="nut nut--chinh">Xem tất cả đơn hàng ({{ tong_tat_ca }})</a>
+          <a href="/sach" class="nut nut--phu">Khám phá kho sách</a>
+        {% else %}
+          <a href="/sach" class="nut nut--chinh">Khám phá kho sách</a>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,15 +1,18 @@
 __pycache__/
 *.pyc
-*.db
-.venv/
+.venv*/
 instance/
 
-static/uploads/
-
-# Ebook nguồn của người dùng (chỉ dùng để trích thông tin, không đưa vào repo)
-du_lieu/ebook_nguon/
-du_lieu/*.zip
-du_lieu/ebook_trich.json
-du_lieu/eBook*/
+# Cơ sở dữ liệu SQLite khi chạy thử
+*.db
 *.db-shm
 *.db-wal
+
+# Ảnh bìa quản lý tải lên
+app/static/uploads/
+
+# Ebook nguồn của người dùng (chỉ dùng để trích thông tin, không đưa vào repo)
+data/ebook_sources/
+data/*.zip
+data/ebook_extract.json
+data/eBook*/

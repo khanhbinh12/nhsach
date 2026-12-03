@@ -1,0 +1,29 @@
+# Chạy: docker compose up --build  ->  mở http://localhost:5000
+services:
+  web:
+    build: .
+    image: nha-sach-tri-thuc
+    ports:
+      - "5000:5000"
+    # Giá trị lấy từ biến môi trường hoặc file .env cạnh file này; bỏ trống thì dùng mặc định của config.py.
+    environment:
+      NHA_SACH_MAT_KHAU: ${NHA_SACH_MAT_KHAU:-admin}
+      # Bỏ trống thì ứng dụng tự tạo khóa ký JWT và lưu trong volume nha_sach_khoa.
+      NHA_SACH_KHOA: ${NHA_SACH_KHOA:-}
+      NHA_SACH_TEN: ${NHA_SACH_TEN:-}
+      NHA_SACH_DIA_CHI: ${NHA_SACH_DIA_CHI:-}
+      NHA_SACH_DIEN_THOAI: ${NHA_SACH_DIEN_THOAI:-}
+      NHA_SACH_NGAN_HANG_BIN: ${NHA_SACH_NGAN_HANG_BIN:-}
+      NHA_SACH_NGAN_HANG_TEN: ${NHA_SACH_NGAN_HANG_TEN:-}
+      NHA_SACH_NGAN_HANG_SO_TK: ${NHA_SACH_NGAN_HANG_SO_TK:-}
+      NHA_SACH_NGAN_HANG_CHU_TK: ${NHA_SACH_NGAN_HANG_CHU_TK:-}
+    volumes:
+      - nha_sach_csdl:/app/backend/var
+      - nha_sach_khoa:/app/backend/instance
+      - nha_sach_anh:/app/backend/app/static/uploads
+    restart: unless-stopped
+
+volumes:
+  nha_sach_csdl:
+  nha_sach_khoa:
+  nha_sach_anh:

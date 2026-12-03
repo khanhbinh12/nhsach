@@ -1,6 +1,8 @@
 __pycache__/
 *.pyc
 .venv*/
+# Biến môi trường cho Docker Compose (có thể chứa mật khẩu)
+.env
 instance/
 
 # Cơ sở dữ liệu SQLite khi chạy thử
@@ -9,10 +11,17 @@ instance/
 *.db-wal
 
 # Ảnh bìa quản lý tải lên
-app/static/uploads/
+backend/app/static/uploads/
 
 # Ebook nguồn của người dùng (chỉ dùng để trích thông tin, không đưa vào repo)
-data/ebook_sources/
-data/*.zip
-data/ebook_extract.json
-data/eBook*/
+backend/data/ebook_sources/
+backend/data/*.zip
+backend/data/ebook_extract.json
+backend/data/eBook*/
+
+# Frontend React
+frontend/node_modules/
+frontend/dist/
+
+# CSDL khi chạy theo bố cục Docker
+backend/var/

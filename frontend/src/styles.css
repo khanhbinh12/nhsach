@@ -1,0 +1,78 @@
+/* Layout adjustments for React wrappers around the shared storefront styles. */
+#root {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.noi-dung {
+  min-height: 70vh;
+}
+
+.dang-tai {
+  color: var(--chu-phu);
+  padding-block: 1rem;
+}
+
+.tieu-de-xac-thuc {
+  font-size: 1.55rem;
+}
+
+.tieu-de-co-khoang {
+  margin-bottom: 18px;
+}
+
+.gio-trong {
+  padding-block: 56px;
+}
+
+.gio-trong .nut {
+  margin-top: 20px;
+}
+
+.gio-trong .trang-thai-trong__tieu-de {
+  font-size: var(--c-lg);
+}
+
+.cum-nut-gio {
+  display: grid;
+  gap: 10px;
+}
+
+.tien-trinh-don-react {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 22px;
+}
+
+.nut-huy-don {
+  color: var(--loi);
+  border-color: var(--loi-vien);
+}
+
+.bang-ngan-hang__gia-tri,
+.thong-so__gia-tri {
+  margin-inline-start: 0;
+}
+
+.ql-dang-nhap-react {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-height: 100vh;
+  padding-block: 48px;
+}
+
+.ql-logo-dang-nhap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.form-danh-gia-react {
+  margin-block: 18px;
+}
+
+.noi-dung-review-react {
+  white-space: pre-line;
+}

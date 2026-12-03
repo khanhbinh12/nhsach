@@ -1,0 +1,28 @@
+# Chỉ gửi mã nguồn cần thiết vào Docker, không gửi dữ liệu máy dev.
+.git
+.env
+.venv*
+**/__pycache__
+**/*.pyc
+GOAL.md
+HANDOFF.md
+lessons.md
+
+# Frontend: image tự cài và tự build
+frontend/node_modules
+frontend/dist
+
+# Dữ liệu chạy thử trên máy (CSDL, khóa bí mật, ảnh tải lên)
+**/*.db
+**/*.db-shm
+**/*.db-wal
+backend/instance
+backend/var
+backend/app/static/uploads
+
+# Ebook nguồn (vài GB), chỉ dùng để trích dữ liệu, ứng dụng không cần
+backend/data/ebook_sources
+backend/data/*.zip
+backend/data/eBook*
+backend/data/ebook_extract.json
+backend/data/ebook_batch2_content.json
